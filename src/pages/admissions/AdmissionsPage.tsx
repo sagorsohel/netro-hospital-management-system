@@ -23,6 +23,7 @@ import {
   ArrowRight,
   Stethoscope,
   Filter,
+  ChevronRight,
 } from 'lucide-react';
 import {
   Select,
@@ -71,6 +72,16 @@ export const AdmissionsPage: React.FC = () => {
   const [settleDue, setSettleDue] = useState(true);
   const [dischargePaymentMethod, setDischargePaymentMethod] = useState('Cash');
 
+  // rows opened to show their full bill / guardian / notes
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const toggleRow = (id: string) =>
+    setExpanded((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
   // Handle Discharge Submit
   const handleConfirmDischarge = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,7 +127,7 @@ export const AdmissionsPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold tracking-tight text-slate-900">
-              Inpatient Admissions & IPD
+              Admission Invoices
             </h1>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -124,7 +135,7 @@ export const AdmissionsPage: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Track active inpatient stays, room and bed allocations, POS admission slips, and patient discharge.
+            Every inpatient admission bill — who is admitted, room & bed, payments, dues and discharge.
           </p>
         </div>
 
@@ -144,7 +155,7 @@ export const AdmissionsPage: React.FC = () => {
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-hover shadow-2xs transition-all cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>+ New Inpatient Admission</span>
+            <span>New admission (POS)</span>
           </button>
         </div>
       </div>
@@ -309,219 +320,278 @@ export const AdmissionsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 4. Admissions Table (matching TestPOSPage & DiagnosticInvoicesPage standard) */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      {/* 4. Admission invoices — clean table, click a row to open its details */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_14px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">Admission invoices</h2>
+            <p className="text-[11px] text-slate-500">Click a row to see the full bill, guardian and notes</p>
+          </div>
+          {admissionsList.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setExpanded((cur) => (cur.size === admissionsList.length ? new Set() : new Set(admissionsList.map((a) => a.id))))}
+              className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+            >
+              {expanded.size === admissionsList.length ? 'Collapse all' : 'Expand all'}
+            </button>
+          )}
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
-            {/* Header matching TestPOSPage */}
-            <thead className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200 uppercase tracking-wider text-[11px] shadow-2xs">
-              <tr>
-                <th className="py-2.5 px-3 text-center w-10">#</th>
-                <th className="py-2.5 px-3">Admission Voucher</th>
-                <th className="py-2.5 px-3">Patient Profile</th>
-                <th className="py-2.5 px-3">Room & Assigned Bed</th>
-                <th className="py-2.5 px-3">Attending Doctor</th>
-                <th className="py-2.5 px-3">Admitted Date</th>
-                <th className="py-2.5 px-3 text-right">POS Billing & Due</th>
-                <th className="py-2.5 px-3 text-center">Status</th>
-                <th className="py-2.5 px-3 text-center">Actions</th>
+            <thead>
+              <tr className="text-[10.5px] font-semibold text-slate-400 uppercase tracking-wider">
+                <th className="py-2.5 pl-4 pr-1 w-8" />
+                <th className="py-2.5 px-3 font-semibold">Invoice</th>
+                <th className="py-2.5 px-3 font-semibold">Patient</th>
+                <th className="py-2.5 px-3 font-semibold">Room / bed</th>
+                <th className="py-2.5 px-3 font-semibold">Doctor</th>
+                <th className="py-2.5 px-3 font-semibold text-right">Bill</th>
+                <th className="py-2.5 px-3 font-semibold text-center">Status</th>
+                <th className="py-2.5 pl-3 pr-4 font-semibold text-right">Actions</th>
               </tr>
             </thead>
 
-            {/* Table Body */}
-            <tbody className="divide-y divide-slate-100 bg-white">
+            <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="py-14 text-center text-slate-400">
                     <div className="h-5 w-5 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-1.5" />
-                    <span className="text-xs">Loading inpatient admissions registry...</span>
+                    <span className="text-xs">Loading admission invoices…</span>
                   </td>
                 </tr>
               ) : admissionsList.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="py-14 text-center text-slate-400">
                     <BedDouble className="h-8 w-8 text-slate-300 mx-auto mb-1.5" />
-                    <p className="font-semibold text-slate-800 text-xs">No admission records found</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Click "+ New Inpatient Admission" to admit a patient.
-                    </p>
+                    <p className="font-semibold text-slate-800 text-xs">No admission invoices found</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">Use Admission POS to admit a patient.</p>
                   </td>
                 </tr>
               ) : (
                 admissionsList.map((adm, idx) => {
-                  const grandTotal = parseFloat(String(adm.grandTotal || 0));
-                  const due = parseFloat(String(adm.dueAmount || 0));
+                  const n = (v: unknown) => parseFloat(String(v ?? 0)) || 0;
+                  const grandTotal = n(adm.grandTotal);
+                  const due = n(adm.dueAmount);
+                  const paid = Math.max(0, grandTotal - due);
+                  const open = expanded.has(adm.id);
+                  const admitted = adm.status === 'Admitted';
+                  const fmtDate = (d?: string | null) =>
+                    d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+                  const days = Math.max(
+                    1,
+                    Math.ceil(((adm.dischargeDate ? new Date(adm.dischargeDate) : new Date()).getTime() - new Date(adm.admissionDate).getTime()) / 86400000)
+                  );
 
                   return (
-                    <tr key={adm.id} className="hover:bg-slate-50/80 transition-colors">
-                      {/* Sl Number */}
-                      <td className="py-2 px-3 text-center">
-                        <span className="h-5 w-5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold inline-flex items-center justify-center">
-                          {(page - 1) * limit + idx + 1}
-                        </span>
-                      </td>
-
-                      {/* Admission No & Surgery Tag */}
-                      <td className="py-2 px-3">
-                        <span className="font-mono font-semibold text-primary block">
-                          #{adm.admissionNo}
-                        </span>
-                        {adm.operationName && (
-                          <span className="inline-flex items-center gap-1 text-[10px] text-amber-800 font-semibold bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200 mt-0.5">
-                            <Scissors className="h-2.5 w-2.5" />
-                            <span>{adm.operationName}</span>
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Patient Profile */}
-                      <td className="py-2 px-3">
-                        <button
-                          onClick={() => navigate(`/patients/${adm.patientId}`)}
-                          type="button"
-                          className="font-semibold text-slate-900 hover:text-primary transition text-left cursor-pointer block"
-                        >
-                          {adm.patientName}
-                        </button>
-                        <div className="text-[10px] text-slate-500 flex items-center gap-1.5 mt-0.5 font-mono">
-                          <span className="px-1 rounded bg-slate-100 text-slate-700">
-                            {adm.patientUniqueId || 'PAT-ID'}
-                          </span>
-                          <span>•</span>
-                          <span>{adm.patientPhone}</span>
-                        </div>
-                      </td>
-
-                      {/* Room & Assigned Bed */}
-                      <td className="py-2 px-3">
-                        <div className="flex items-center gap-1.5">
-                          <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono font-semibold text-[10px]">
-                            {adm.bedNumber || 'Bed 1'}
-                          </span>
-                          <div>
-                            <span className="font-semibold text-slate-800 block">
-                              Room {adm.roomNumber || 'N/A'}
-                            </span>
-                            <span className="text-[10px] text-slate-400 block">
-                              {adm.roomName || 'General Ward'}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Attending Doctor */}
-                      <td className="py-2 px-3">
-                        <span className="font-medium text-slate-800 block">
-                          {adm.doctorName || 'Dr. On Duty'}
-                        </span>
-                        <span className="text-[10px] text-slate-500 block">
-                          {adm.department || 'Inpatient IPD'}
-                        </span>
-                      </td>
-
-                      {/* Admitted Date */}
-                      <td className="py-2 px-3 text-slate-600 font-mono text-[11px]">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3 text-slate-400" />
-                          <span>
-                            {new Date(adm.admissionDate).toLocaleDateString('en-GB', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
-                          </span>
-                        </div>
-                        {adm.dischargeDate && (
-                          <span className="text-[10px] text-slate-400 block">
-                            Out:{' '}
-                            {new Date(adm.dischargeDate).toLocaleDateString('en-GB', {
-                              day: '2-digit',
-                              month: 'short',
-                            })}
-                          </span>
-                        )}
-                      </td>
-
-                      {/* POS Billing & Due */}
-                      <td className="py-2 px-3 text-right">
-                        <span className="font-bold font-mono text-slate-900 block">
-                          ৳{grandTotal.toLocaleString()}
-                        </span>
-                        {due > 0 ? (
-                          <span className="text-[10px] font-mono font-semibold text-rose-600 block">
-                            Due: ৳{due.toLocaleString()}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-semibold text-emerald-700 block">
-                            Paid in Full
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-2 px-3 text-center">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                            adm.status === 'Admitted'
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                              : 'bg-slate-100 text-slate-600 border border-slate-200'
-                          }`}
-                        >
+                    <React.Fragment key={adm.id}>
+                      <tr
+                        onClick={() => toggleRow(adm.id)}
+                        className={`border-t border-slate-100 cursor-pointer transition-colors ${open ? 'bg-emerald-50/40' : 'hover:bg-slate-50/70'}`}
+                      >
+                        <td className="py-3 pl-4 pr-1 align-middle">
                           <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              adm.status === 'Admitted'
-                                ? 'bg-emerald-500 animate-pulse'
-                                : 'bg-slate-400'
+                            className={`h-6 w-6 rounded-lg flex items-center justify-center transition-all ${
+                              open ? 'bg-primary text-white rotate-90' : 'bg-slate-100 text-slate-500'
                             }`}
-                          />
-                          {adm.status}
-                        </span>
-                      </td>
-
-                      {/* Actions */}
-                      <td className="py-2 px-3 text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          {/* Print Slip */}
-                          <button
-                            onClick={() => {
-                              setSelectedAdmissionForSlip(adm);
-                              setIsSlipOpen(true);
-                            }}
-                            title="Print Admission Slip"
-                            type="button"
-                            className="p-1 rounded-md text-slate-400 hover:text-primary hover:bg-slate-100 transition cursor-pointer"
                           >
-                            <Printer className="h-3.5 w-3.5" />
-                          </button>
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          </span>
+                        </td>
 
-                          {/* View Profile */}
-                          <button
-                            onClick={() => navigate(`/patients/${adm.patientId}`)}
-                            title="View Patient Profile"
-                            type="button"
-                            className="p-1 rounded-md text-slate-400 hover:text-primary hover:bg-slate-100 transition cursor-pointer"
+                        <td className="py-3 px-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] text-slate-400 font-mono w-4">{(meta.page - 1) * limit + idx + 1}</span>
+                            <div>
+                              <span className="font-mono font-semibold text-primary">#{adm.admissionNo}</span>
+                              <span className="block text-[10.5px] text-slate-400 mt-0.5">{fmtDate(adm.admissionDate)}</span>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="py-3 px-3">
+                          <span className="font-semibold text-slate-900 block">{adm.patientName}</span>
+                          <span className="text-[10.5px] text-slate-500 font-mono">
+                            {adm.patientUniqueId || 'PAT-ID'} · {adm.patientPhone}
+                          </span>
+                        </td>
+
+                        <td className="py-3 px-3">
+                          <span className="font-semibold text-slate-800 block">Room {adm.roomNumber || 'N/A'}</span>
+                          <span className="text-[10.5px] text-slate-500">
+                            {adm.bedNumber || 'Bed 1'} · {adm.roomName || 'General Ward'}
+                          </span>
+                        </td>
+
+                        <td className="py-3 px-3">
+                          <span className="font-medium text-slate-800 block">{adm.doctorName || 'Dr. On Duty'}</span>
+                          <span className="text-[10.5px] text-slate-500">{adm.department || 'Inpatient (IPD)'}</span>
+                        </td>
+
+                        <td className="py-3 px-3 text-right">
+                          <span className="font-bold font-mono text-slate-900 block">৳{grandTotal.toLocaleString()}</span>
+                          {due > 0 ? (
+                            <span className="text-[10.5px] font-semibold text-rose-600">Due ৳{due.toLocaleString()}</span>
+                          ) : (
+                            <span className="text-[10.5px] font-semibold text-emerald-700">Paid in full</span>
+                          )}
+                        </td>
+
+                        <td className="py-3 px-3 text-center">
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-semibold ${
+                              admitted ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
+                            }`}
                           >
-                            <Eye className="h-3.5 w-3.5" />
-                          </button>
+                            <span className={`h-1.5 w-1.5 rounded-full ${admitted ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+                            {adm.status}
+                          </span>
+                        </td>
 
-                          {/* Discharge Button (if active) */}
-                          {adm.status === 'Admitted' && (
+                        <td className="py-3 pl-3 pr-4" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-end gap-1">
                             <button
                               onClick={() => {
-                                setAdmissionToDischarge(adm);
-                                setDischargeNotes('');
+                                setSelectedAdmissionForSlip(adm);
+                                setIsSlipOpen(true);
                               }}
-                              title="Discharge Patient & Settle Dues"
+                              title="Print admission slip"
                               type="button"
-                              className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition font-semibold text-[10px] flex items-center gap-1 cursor-pointer"
+                              className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-primary hover:bg-slate-100 transition cursor-pointer"
                             >
-                              <LogOut className="h-3 w-3" />
-                              <span>Discharge</span>
+                              <Printer className="h-3.5 w-3.5" />
                             </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
+                            <button
+                              onClick={() => navigate(`/patients/${adm.patientId}`)}
+                              title="Patient profile"
+                              type="button"
+                              className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-primary hover:bg-slate-100 transition cursor-pointer"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                            </button>
+                            {admitted && (
+                              <button
+                                onClick={() => {
+                                  setAdmissionToDischarge(adm);
+                                  setDischargeNotes('');
+                                }}
+                                title="Discharge patient & settle dues"
+                                type="button"
+                                className="h-7 px-2.5 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 transition font-semibold text-[10.5px] flex items-center gap-1 cursor-pointer"
+                              >
+                                <LogOut className="h-3 w-3" />
+                                Discharge
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+
+                      {open && (
+                        <tr className="bg-emerald-50/40">
+                          <td colSpan={8} className="px-4 pb-4 pt-0">
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 rounded-2xl bg-white border border-emerald-100 p-4">
+                              {/* Stay */}
+                              <div className="space-y-2">
+                                <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                  <Calendar className="h-3.5 w-3.5" /> Stay
+                                </h4>
+                                {[
+                                  ['Admitted', fmtDate(adm.admissionDate)],
+                                  ['Discharged', adm.dischargeDate ? fmtDate(adm.dischargeDate) : 'Still admitted'],
+                                  ['Days', `${days} day${days === 1 ? '' : 's'}`],
+                                  ['Room', `${adm.roomNumber || 'N/A'} · ${adm.bedNumber || 'Bed 1'}`],
+                                  ['Per day', `৳${n(adm.perDayCharge).toLocaleString()}`],
+                                ].map(([k, v]) => (
+                                  <div key={k} className="flex justify-between gap-3">
+                                    <span className="text-slate-500">{k}</span>
+                                    <span className="font-semibold text-slate-800 text-right">{v}</span>
+                                  </div>
+                                ))}
+                                {adm.operationName && (
+                                  <div className="mt-1 inline-flex items-center gap-1 text-[10.5px] text-amber-800 font-semibold bg-amber-50 px-2 py-1 rounded-lg">
+                                    <Scissors className="h-3 w-3" /> {adm.operationName}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Patient & guardian */}
+                              <div className="space-y-2 lg:border-x lg:border-slate-100 lg:px-4">
+                                <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                  <User className="h-3.5 w-3.5" /> Patient & guardian
+                                </h4>
+                                {[
+                                  ['Age / gender', [adm.patientAge ? `${adm.patientAge} yrs` : null, adm.patientGender].filter(Boolean).join(' · ') || '—'],
+                                  ['Guardian', adm.guardianName ? `${adm.guardianName}${adm.guardianRelation ? ` (${adm.guardianRelation})` : ''}` : '—'],
+                                  ['Guardian phone', adm.guardianPhone || '—'],
+                                  ['Doctor', adm.doctorName || 'Dr. On Duty'],
+                                ].map(([k, v]) => (
+                                  <div key={k} className="flex justify-between gap-3">
+                                    <span className="text-slate-500">{k}</span>
+                                    <span className="font-semibold text-slate-800 text-right">{v}</span>
+                                  </div>
+                                ))}
+                                {(adm.diagnosis || adm.notes) && (
+                                  <div className="rounded-xl bg-slate-50 p-2.5 text-[11px] text-slate-600 space-y-1">
+                                    {adm.diagnosis && (
+                                      <p>
+                                        <strong className="text-slate-700">Diagnosis:</strong> {adm.diagnosis}
+                                      </p>
+                                    )}
+                                    {adm.notes && (
+                                      <p>
+                                        <strong className="text-slate-700">Notes:</strong> {adm.notes}
+                                      </p>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Bill */}
+                              <div className="space-y-1.5">
+                                <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                  <CreditCard className="h-3.5 w-3.5" /> Bill · {adm.paymentMethod || 'Cash'}
+                                </h4>
+                                {[
+                                  ['Admission fee', n(adm.admissionFee)],
+                                  ['Room charge', n(adm.roomCharge)],
+                                  ['Operation', n(adm.operationCharge)],
+                                  ...(adm.extraCharges || []).map((c) => [c.key, n(c.value)] as [string, number]),
+                                ]
+                                  .filter(([, v]) => Number(v) > 0)
+                                  .map(([k, v]) => (
+                                    <div key={String(k)} className="flex justify-between gap-3">
+                                      <span className="text-slate-500">{k}</span>
+                                      <span className="font-mono text-slate-800">৳{Number(v).toLocaleString()}</span>
+                                    </div>
+                                  ))}
+                                {n(adm.discountAmount) > 0 && (
+                                  <div className="flex justify-between gap-3 text-emerald-700">
+                                    <span>Discount</span>
+                                    <span className="font-mono">−৳{n(adm.discountAmount).toLocaleString()}</span>
+                                  </div>
+                                )}
+                                <div className="flex justify-between gap-3 pt-1.5 mt-1 border-t border-dashed border-slate-200 font-bold text-slate-900">
+                                  <span>Total</span>
+                                  <span className="font-mono">৳{grandTotal.toLocaleString()}</span>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2 pt-1">
+                                  <div className="rounded-xl bg-emerald-50 px-2.5 py-1.5">
+                                    <span className="block text-[10px] text-emerald-700 font-semibold">Paid</span>
+                                    <span className="font-mono font-bold text-emerald-800">৳{paid.toLocaleString()}</span>
+                                  </div>
+                                  <div className={`rounded-xl px-2.5 py-1.5 ${due > 0 ? 'bg-rose-50' : 'bg-slate-50'}`}>
+                                    <span className={`block text-[10px] font-semibold ${due > 0 ? 'text-rose-600' : 'text-slate-500'}`}>Due</span>
+                                    <span className={`font-mono font-bold ${due > 0 ? 'text-rose-700' : 'text-slate-600'}`}>৳{due.toLocaleString()}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
                   );
                 })
               )}
@@ -529,7 +599,6 @@ export const AdmissionsPage: React.FC = () => {
           </table>
         </div>
 
-        {/* Pagination Controls */}
         <TablePager
           page={meta.page}
           totalPages={meta.totalPages}

@@ -20,6 +20,7 @@ import {
   Barcode,
   Store,
   Ticket,
+  FileText,
 } from 'lucide-react';
 
 export const HospitalSidebar: React.FC = () => {
@@ -35,7 +36,8 @@ export const HospitalSidebar: React.FC = () => {
     { id: 'dashboard', path: '/dashboard', label: 'Dashboard', icon: LayoutGrid, roles: ['admin', 'receptionist', 'lab_technician', 'accountant', 'doctor', 'hr_manager'] },
     { id: 'patients', path: '/patients', label: 'Patient Profiles', icon: UserCheck, roles: ['admin', 'receptionist', 'doctor'] },
     { id: 'serials', path: '/serials', label: 'Doctor Serials', icon: CalendarClock, roles: ['admin', 'receptionist', 'doctor'] },
-    { id: 'admissions', path: '/admissions', label: 'Inpatient & POS', icon: BedDouble, roles: ['admin', 'receptionist', 'accountant'] },
+    { id: 'admission-pos', path: '/admissions/new', label: 'Admission POS', icon: BedDouble, roles: ['admin', 'receptionist', 'accountant'] },
+    { id: 'admissions', path: '/admissions', label: 'Admission Invoices', icon: FileText, roles: ['admin', 'receptionist', 'accountant'] },
     { id: 'test-pos', path: '/tests/pos', label: 'Lab & Test POS', icon: FlaskConical, roles: ['admin', 'receptionist', 'lab_technician'] },
     { id: 'lab-workstation', path: '/tests/lab-workstation', label: 'Lab Workstation', icon: Barcode, roles: ['admin', 'lab_technician'] },
     { id: 'test-invoices', path: '/tests/invoices', label: 'Diagnostic Invoices', icon: ClipboardList, roles: ['admin', 'receptionist', 'lab_technician', 'accountant'] },
@@ -65,6 +67,8 @@ export const HospitalSidebar: React.FC = () => {
     if (path === '/dashboard') {
       return location.pathname === '/dashboard';
     }
+    // "Admission POS" (/admissions/new) and "Admission Invoices" (/admissions) are separate items
+    if (path === '/admissions') return location.pathname === '/admissions';
     return location.pathname.startsWith(path);
   };
 

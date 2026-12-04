@@ -577,6 +577,7 @@ export const OperationsTab: React.FC = () => {
       {pagination && pagination.totalPages > 1 && (
         <div className="bg-white rounded-2xl px-4 py-2 border border-slate-100 shadow-xs">
           <Pagination
+            noun="operations"
             currentPage={page}
             totalPages={pagination.totalPages}
             totalItems={pagination.total}

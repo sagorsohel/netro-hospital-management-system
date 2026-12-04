@@ -26,7 +26,7 @@ export const TablePager: React.FC<Props> = ({
   const first = total === 0 ? 0 : (page - 1) * limit + 1;
   const last = Math.min(total, page * limit);
   return (
-    <div className="px-3 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+    <div className="px-4 py-3 bg-white border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
       <div className="flex items-center gap-3">
         <span>
           Showing <strong className="text-slate-700">{first}–{last}</strong> of <strong className="text-slate-700">{total}</strong> {noun}
@@ -37,7 +37,7 @@ export const TablePager: React.FC<Props> = ({
             <select
               value={limit}
               onChange={(e) => onLimitChange(Number(e.target.value))}
-              className="h-7 px-1.5 rounded-md border border-slate-300 bg-white text-xs text-slate-700 focus:outline-hidden"
+              className="h-8 px-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 focus:outline-hidden"
             >
               {limits.map((n) => (
                 <option key={n} value={n}>
@@ -48,9 +48,7 @@ export const TablePager: React.FC<Props> = ({
           </label>
         )}
       </div>
-      {totalPages > 1 && (
-        <Pagination currentPage={page} totalPages={totalPages} itemsPerPage={limit} onPageChange={onPageChange} />
-      )}
+      <Pagination currentPage={page} totalPages={totalPages} itemsPerPage={limit} onPageChange={onPageChange} showSingle />
     </div>
   );
 };

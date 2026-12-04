@@ -390,6 +390,7 @@ export const DoctorsPage: React.FC = () => {
       {!isLoading && pagination.totalPages > 1 && (
         <div className="pt-2">
           <Pagination
+            noun="doctors"
             currentPage={pagination.page}
             totalPages={pagination.totalPages}
             onPageChange={(newPage) => setPage(newPage)}

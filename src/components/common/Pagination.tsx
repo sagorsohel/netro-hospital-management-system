@@ -7,6 +7,10 @@ interface PaginationProps {
   totalItems?: number;
   itemsPerPage?: number;
   onPageChange: (page: number) => void;
+  /** word after the count, e.g. "admissions" (default "items") */
+  noun?: string;
+  /** keep the bar visible even when everything fits on one page */
+  showSingle?: boolean;
 }
 
 export const Pagination: React.FC<PaginationProps> = ({
@@ -15,8 +19,11 @@ export const Pagination: React.FC<PaginationProps> = ({
   totalItems,
   itemsPerPage = 8,
   onPageChange,
+  noun = 'items',
+  showSingle = false,
 }) => {
-  if (totalPages <= 1 && (!totalItems || totalItems <= itemsPerPage)) {
+  totalPages = Math.max(1, totalPages || 1);
+  if (!showSingle && totalPages <= 1 && (!totalItems || totalItems <= itemsPerPage)) {
     return null;
   }
 
@@ -52,13 +59,13 @@ export const Pagination: React.FC<PaginationProps> = ({
     : null;
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-3 select-none font-sans">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-1 select-none font-sans">
       {/* Item summary */}
       {totalItems !== undefined && (
         <div className="text-xs text-slate-500">
           Showing <span className="font-bold text-dark">{startItem}</span> to{' '}
           <span className="font-bold text-dark">{endItem}</span> of{' '}
-          <span className="font-bold text-dark">{totalItems}</span> departments
+          <span className="font-bold text-dark">{totalItems}</span> {noun}
         </div>
       )}
 
@@ -69,9 +76,10 @@ export const Pagination: React.FC<PaginationProps> = ({
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
           title="Previous Page"
-          className="h-8 w-8 rounded-xl flex items-center justify-center text-slate-500 hover:text-dark hover:bg-slate-50 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+          className="h-8 pl-2 pr-3 rounded-xl flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-dark hover:bg-slate-50 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
         >
           <ChevronLeft className="h-4 w-4" />
+          <span>Prev</span>
         </button>
 
         {/* Page Number Buttons: 1, 2, 3, 4 */}
@@ -110,8 +118,9 @@ export const Pagination: React.FC<PaginationProps> = ({
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
           title="Next Page"
-          className="h-8 w-8 rounded-xl flex items-center justify-center text-slate-500 hover:text-dark hover:bg-slate-50 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+          className="h-8 pl-3 pr-2 rounded-xl flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-dark hover:bg-slate-50 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
         >
+          <span>Next</span>
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>

@@ -426,6 +426,7 @@ export const PharmaciesPage: React.FC = () => {
         {pagination.total > 0 && (
           <div className="px-4 py-3 border-t border-slate-100">
             <Pagination
+              noun="pharmacies"
               currentPage={page}
               totalPages={pagination.totalPages || 1}
               totalItems={pagination.total}

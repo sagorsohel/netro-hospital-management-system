@@ -642,6 +642,7 @@ export const ExpensesPage: React.FC = () => {
       {!isLoading && pagination.totalPages > 1 && (
         <div className="pt-2">
           <Pagination
+            noun="expenses"
             currentPage={pagination.page}
             totalPages={pagination.totalPages}
             onPageChange={(newPage) => setPage(newPage)}

@@ -547,6 +547,7 @@ export const ShareholdersPage: React.FC = () => {
         {pagination && pagination.totalPages > 1 && (
           <div className="border-t border-slate-100 px-4 py-3">
             <Pagination
+              noun="shareholders"
               currentPage={pagination.page}
               totalPages={pagination.totalPages}
               itemsPerPage={pagination.limit}

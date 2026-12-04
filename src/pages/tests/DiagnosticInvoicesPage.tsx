@@ -15,6 +15,7 @@ import {
   X,
   Receipt,
   Wallet,
+  ChevronRight,
 } from 'lucide-react';
 import {
   Select,
@@ -62,6 +63,16 @@ export const DiagnosticInvoicesPage: React.FC = () => {
   const [settleAmount, setSettleAmount] = useState<number | string>('');
   const [settleMethod, setSettleMethod] = useState('Cash');
 
+  // rows opened to show their tests and bill
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const toggleRow = (id: string) =>
+    setExpanded((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
   const handleOpenSettle = (inv: DiagnosticInvoice) => {
     setInvoiceToSettle(inv);
     setSettleAmount(parseFloat(String(inv.dueAmount || 0)));
@@ -95,36 +106,31 @@ export const DiagnosticInvoicesPage: React.FC = () => {
   const periodLabel = dateRangeLabel(dateRange);
 
   return (
-    <div className="space-y-6 pb-10">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-3.5 max-w-[1600px] mx-auto pb-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 sm:px-4 rounded-2xl border border-slate-200/80 shadow-[0_2px_14px_rgba(15,23,42,0.04)]">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black tracking-tight text-dark">
-              Diagnostic & Pathology Invoices
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary">
-              Laboratory Ledger
+            <h1 className="text-xl font-bold tracking-tight text-slate-900">Diagnostic Invoices</h1>
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200">
+              <FlaskConical className="h-3 w-3" />
+              Lab ledger
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Track all diagnostic orders, laboratory bills, report deliveries, and settle outstanding balances.
-          </p>
+          <p className="text-xs text-slate-500 mt-0.5">Every lab & test bill — tests ordered, report delivery, payments and dues.</p>
         </div>
-
-        {/* Primary Action Button */}
         <button
           onClick={() => navigate('/tests/pos')}
           type="button"
-          className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-white text-xs font-bold shadow-lg shadow-primary/25 hover:bg-primary/90 transition-all cursor-pointer self-start sm:self-auto"
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-hover shadow-2xs transition-all cursor-pointer self-start sm:self-auto"
         >
-          <Plus className="h-4 w-4" />
-          <span>New Diagnostic POS Order</span>
+          <Plus className="h-3.5 w-3.5" />
+          <span>New test order (POS)</span>
         </button>
       </div>
 
-      {/* Date filter + period totals */}
-      <div className="p-3 rounded-3xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+      {/* Date filter */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 bg-white p-2 sm:px-3 rounded-2xl border border-slate-200/80 shadow-[0_2px_14px_rgba(15,23,42,0.04)]">
         <DateRangeFilter
           value={dateRange}
           onChange={(v) => {
@@ -138,64 +144,64 @@ export const DiagnosticInvoicesPage: React.FC = () => {
         </span>
       </div>
 
+      {/* KPI cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Invoices</span>
-            <div className="text-xl font-black font-mono text-dark mt-0.5">{summary.invoices}</div>
-            <span className="text-[11px] text-slate-400">{summary.tests} tests ordered</span>
-          </div>
-          <div className="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><FlaskConical className="h-4 w-4" /></div>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Billed</span>
-            <div className="text-xl font-black font-mono text-dark mt-0.5">৳{summary.billed.toLocaleString()}</div>
-            <span className="text-[11px] text-slate-400">{summary.discount > 0 ? `৳${summary.discount.toLocaleString()} discount given` : 'After discounts'}</span>
-          </div>
-          <div className="h-9 w-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center"><Receipt className="h-4 w-4" /></div>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Collected</span>
-            <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><Wallet className="h-4 w-4" /></div>
-          </div>
-          <div className="text-xl font-black font-mono text-emerald-700 -mt-1">৳{summary.collected.toLocaleString()}</div>
-          <div className="flex items-center gap-2 mt-1">
-            <div className="flex-1 bg-slate-100 h-1.5 rounded-full overflow-hidden">
-              <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${collectedPct}%` }} />
+        {[
+          { label: 'Invoices', value: summary.invoices.toLocaleString(), sub: `${summary.tests} tests ordered`, icon: FlaskConical, chip: 'bg-sky-100 text-sky-700', bg: 'from-sky-50', tone: 'text-slate-900' },
+          {
+            label: 'Total billed',
+            value: `৳${summary.billed.toLocaleString()}`,
+            sub: summary.discount > 0 ? `৳${summary.discount.toLocaleString()} discount given` : 'after discounts',
+            icon: Receipt,
+            chip: 'bg-violet-100 text-violet-700',
+            bg: 'from-violet-50',
+            tone: 'text-slate-900',
+          },
+          { label: 'Collected', value: `৳${summary.collected.toLocaleString()}`, sub: `${collectedPct}% of billed`, icon: Wallet, chip: 'bg-emerald-100 text-emerald-700', bg: 'from-emerald-50', tone: 'text-emerald-700', bar: collectedPct },
+          {
+            label: 'Due',
+            value: `৳${summary.due.toLocaleString()}`,
+            sub: summary.dueCount > 0 ? `${summary.dueCount} invoice${summary.dueCount === 1 ? '' : 's'} with due` : 'nothing pending',
+            icon: AlertCircle,
+            chip: 'bg-rose-100 text-rose-600',
+            bg: summary.due > 0 ? 'from-rose-50' : 'from-slate-50',
+            tone: summary.due > 0 ? 'text-rose-600' : 'text-slate-400',
+            onClick: summary.dueCount > 0 ? () => { setPaymentFilter('hasDue'); setPage(1); } : undefined,
+          },
+        ].map((k) => (
+          <div
+            key={k.label}
+            onClick={k.onClick}
+            className={`rounded-2xl border border-slate-200/70 bg-gradient-to-br ${k.bg} to-white p-4 shadow-[0_2px_14px_rgba(15,23,42,0.03)] ${k.onClick ? 'cursor-pointer hover:border-rose-200' : ''}`}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">{k.label}</span>
+              <span className={`h-8 w-8 rounded-xl flex items-center justify-center ${k.chip}`}>
+                <k.icon className="h-4 w-4" />
+              </span>
             </div>
-            <span className="text-[10px] font-bold text-emerald-700">{collectedPct}%</span>
-          </div>
-        </div>
-        <div className={`p-4 rounded-2xl border shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex items-center justify-between ${summary.due > 0 ? 'bg-rose-50/50 border-rose-100' : 'bg-white border-slate-100'}`}>
-          <div>
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Due</span>
-            <div className={`text-xl font-black font-mono mt-0.5 ${summary.due > 0 ? 'text-rose-600' : 'text-slate-400'}`}>৳{summary.due.toLocaleString()}</div>
-            {summary.dueCount > 0 ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setPaymentFilter('hasDue');
-                  setPage(1);
-                }}
-                className="text-[11px] text-rose-700 font-semibold hover:underline cursor-pointer"
-              >
-                {summary.dueCount} invoice{summary.dueCount === 1 ? '' : 's'} with due →
-              </button>
+            <div className={`text-xl font-black font-mono mt-1 ${k.tone}`}>{k.value}</div>
+            {k.bar !== undefined ? (
+              <div className="flex items-center gap-2 mt-1.5">
+                <div className="flex-1 bg-white h-1.5 rounded-full overflow-hidden border border-emerald-100">
+                  <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${k.bar}%` }} />
+                </div>
+                <span className="text-[10px] font-bold text-emerald-700">{k.sub}</span>
+              </div>
             ) : (
-              <span className="text-[11px] text-slate-400">Nothing pending</span>
+              <span className={`text-[11px] ${k.onClick ? 'text-rose-700 font-semibold' : 'text-slate-400'}`}>
+                {k.sub}
+                {k.onClick ? ' →' : ''}
+              </span>
             )}
           </div>
-          <div className="h-9 w-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><AlertCircle className="h-4 w-4" /></div>
-        </div>
+        ))}
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="p-4 rounded-3xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col sm:flex-row items-center justify-between gap-4">
-        {/* Search Input */}
-        <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+      {/* Search + payment filter */}
+      <div className="p-2 sm:p-2.5 rounded-2xl bg-white border border-slate-200/80 shadow-[0_2px_14px_rgba(15,23,42,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+        <div className="relative w-full md:w-96">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
           <input
             type="text"
             value={searchTerm}
@@ -203,225 +209,298 @@ export const DiagnosticInvoicesPage: React.FC = () => {
               setSearchTerm(e.target.value);
               setPage(1);
             }}
-            placeholder="Search invoice no, patient, doctor..."
-            className="w-full h-10 pl-10 pr-4 rounded-xl border border-slate-200 text-xs text-dark placeholder:text-slate-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 transition"
+            placeholder="Search invoice no, patient, phone, doctor…"
+            className="w-full h-9 pl-8.5 pr-8 rounded-xl border border-slate-200 focus:border-primary text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden transition"
           />
-        </div>
-
-        {/* Status Filter */}
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <span className="text-xs font-bold text-slate-500 whitespace-nowrap">
-            Payment:
-          </span>
-          <div className="w-40">
-            <Select
-              value={paymentFilter}
-              onValueChange={(val) => {
-                setPaymentFilter(val);
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
                 setPage(1);
               }}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
             >
-              <SelectTrigger>
-                <SelectValue placeholder="All Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Invoices</SelectItem>
-                <SelectItem value="Paid">Fully Paid</SelectItem>
-                <SelectItem value="Partial">Partial Paid</SelectItem>
-                <SelectItem value="Due">Unpaid / Due</SelectItem>
-                <SelectItem value="hasDue">Any due (partial + unpaid)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { v: 'all', l: 'All' },
+            { v: 'Paid', l: 'Paid' },
+            { v: 'Partial', l: 'Partial' },
+            { v: 'Due', l: 'Unpaid' },
+            { v: 'hasDue', l: 'Any due' },
+          ].map((o) => (
+            <button
+              key={o.v}
+              type="button"
+              onClick={() => {
+                setPaymentFilter(o.v);
+                setPage(1);
+              }}
+              className={`h-8 px-3 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                paymentFilter === o.v ? 'bg-primary text-white border-primary' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              {o.l}
+            </button>
+          ))}
+          <span className="ml-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono">{meta.total} found</span>
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden">
+      {/* Invoices table — click a row to open its tests and bill */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_14px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">Test invoices</h2>
+            <p className="text-[11px] text-slate-500">Click a row to see every test, delivery and the bill</p>
+          </div>
+          {invoicesList.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setExpanded((cur) => (cur.size === invoicesList.length ? new Set() : new Set(invoicesList.map((i) => i.id))))}
+              className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+            >
+              {expanded.size === invoicesList.length ? 'Collapse all' : 'Expand all'}
+            </button>
+          )}
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
-            {/* Primary Header */}
-            <thead className="bg-primary text-white font-bold tracking-wider uppercase text-[11px]">
-              <tr>
-                <th className="py-3.5 px-4">Invoice No</th>
-                <th className="py-3.5 px-4">Patient Profile</th>
-                <th className="py-3.5 px-4">Tests Ordered</th>
-                <th className="py-3.5 px-4">Ref. Doctor</th>
-                <th className="py-3.5 px-4">Date & Delivery</th>
-                <th className="py-3.5 px-4 text-right">Grand Total & Due</th>
-                <th className="py-3.5 px-4 text-center">Payment Status</th>
-                <th className="py-3.5 px-4 text-center">Actions</th>
+            <thead>
+              <tr className="text-[10.5px] font-semibold text-slate-400 uppercase tracking-wider">
+                <th className="py-2.5 pl-4 pr-1 w-8" />
+                <th className="py-2.5 px-3 font-semibold">Invoice</th>
+                <th className="py-2.5 px-3 font-semibold">Patient</th>
+                <th className="py-2.5 px-3 font-semibold">Tests</th>
+                <th className="py-2.5 px-3 font-semibold">Ref. doctor</th>
+                <th className="py-2.5 px-3 font-semibold">Delivery</th>
+                <th className="py-2.5 px-3 font-semibold text-right">Bill</th>
+                <th className="py-2.5 px-3 font-semibold text-center">Payment</th>
+                <th className="py-2.5 pl-3 pr-4 font-semibold text-right">Actions</th>
               </tr>
             </thead>
-
-            {/* Alternating White & Ash Rows */}
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
-                    <div className="h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                    <span>Loading diagnostic invoices...</span>
+                  <td colSpan={9} className="py-14 text-center text-slate-400">
+                    <div className="h-5 w-5 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-1.5" />
+                    <span className="text-xs">Loading diagnostic invoices…</span>
                   </td>
                 </tr>
               ) : invoicesList.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
-                    <FlaskConical className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-                    <p className="font-semibold text-slate-600">No diagnostic invoices found</p>
-                    <p className="text-xs">Click "New Diagnostic POS Order" to generate a bill.</p>
+                  <td colSpan={9} className="py-14 text-center text-slate-400">
+                    <FlaskConical className="h-8 w-8 text-slate-300 mx-auto mb-1.5" />
+                    <p className="font-semibold text-slate-800 text-xs">No diagnostic invoices found</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">Use "New test order (POS)" to make a bill.</p>
                   </td>
                 </tr>
               ) : (
                 invoicesList.map((inv, idx) => {
-                  const isEven = idx % 2 === 0;
-                  const grandTotal = parseFloat(String(inv.grandTotal || 0));
-                  const due = parseFloat(String(inv.dueAmount || 0));
+                  const n = (v: unknown) => parseFloat(String(v ?? 0)) || 0;
+                  const grandTotal = n(inv.grandTotal);
+                  const due = n(inv.dueAmount);
+                  const paid = n(inv.paidAmount) || Math.max(0, grandTotal - due);
                   const items = Array.isArray(inv.items) ? inv.items : [];
-
+                  const open = expanded.has(inv.id);
+                  const payTone =
+                    inv.paymentStatus === 'Paid'
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : inv.paymentStatus === 'Partial'
+                      ? 'bg-amber-50 text-amber-700'
+                      : 'bg-rose-50 text-rose-700';
                   return (
-                    <tr
-                      key={inv.id}
-                      className={`transition-colors hover:bg-emerald-50/40 ${
-                        isEven ? 'bg-white' : 'bg-slate-50/90'
-                      }`}
-                    >
-                      {/* Invoice No */}
-                      <td className="py-3.5 px-4">
-                        <span className="font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md">
-                          {inv.invoiceNo}
-                        </span>
-                      </td>
-
-                      {/* Patient Details */}
-                      <td className="py-3.5 px-4">
-                        <button
-                          onClick={() => navigate(`/patients/${inv.patientId}`)}
-                          type="button"
-                          className="font-bold text-slate-900 hover:text-primary transition text-left cursor-pointer"
-                        >
-                          {inv.patientName}
-                        </button>
-                        <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
-                          <span className="font-mono font-semibold text-slate-600">
-                            {inv.patientUniqueId || 'PAT-ID'}
-                          </span>
-                          <span>•</span>
-                          <span>{inv.patientPhone}</span>
-                        </div>
-                      </td>
-
-                      {/* Tests Ordered */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-1.5">
-                          <span className="px-2 py-0.5 rounded bg-slate-900 text-white font-bold text-[10px]">
-                            {items.length} Test{items.length > 1 ? 's' : ''}
-                          </span>
-                          <span className="font-semibold text-slate-800 truncate max-w-[200px] block">
-                            {items
-                              .map((t) =>
-                                t.quantity && t.quantity > 1
-                                  ? `${t.testName} (x${t.quantity})`
-                                  : t.testName
-                              )
-                              .join(', ')}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Doctor */}
-                      <td className="py-3.5 px-4 text-slate-700 font-medium">
-                        {inv.doctorName || 'Dr. Medical Officer'}
-                      </td>
-
-                      {/* Date */}
-                      <td className="py-3.5 px-4 text-slate-600">
-                        <div className="flex items-center gap-1 text-[11px]">
-                          <Calendar className="h-3 w-3 text-slate-400" />
-                          <span>
-                            {new Date(inv.createdAt).toLocaleDateString('en-GB', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
-                          </span>
-                        </div>
-                        <span className="text-[10px] text-primary font-semibold block">
-                          Delivery: {inv.deliveryDate}
-                        </span>
-                      </td>
-
-                      {/* Financials */}
-                      <td className="py-3.5 px-4 text-right">
-                        <span className="font-bold text-slate-900">
-                          ৳{grandTotal.toLocaleString()}
-                        </span>
-                        {due > 0 ? (
-                          <span className="block text-[10px] font-bold text-rose-600">
-                            Due: ৳{due.toLocaleString()}
-                          </span>
-                        ) : (
-                          <span className="block text-[10px] font-bold text-emerald-600">
-                            Paid in Full
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Payment Status */}
-                      <td className="py-3.5 px-4 text-center">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                            inv.paymentStatus === 'Paid'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : inv.paymentStatus === 'Partial'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-rose-100 text-rose-800'
-                          }`}
-                        >
-                          {inv.paymentStatus}
-                        </span>
-                      </td>
-
-                      {/* Actions */}
-                      <td className="py-3.5 px-4 text-center">
-                        <div className="flex items-center justify-center gap-1.5">
-                          {/* Print Slip */}
-                          <button
-                            onClick={() => {
-                              setSelectedInvoiceForSlip(inv);
-                              setIsSlipOpen(true);
-                            }}
-                            title="Print / View A4 Lab Voucher"
-                            type="button"
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-primary hover:bg-slate-100 transition cursor-pointer"
+                    <React.Fragment key={inv.id}>
+                      <tr
+                        onClick={() => toggleRow(inv.id)}
+                        className={`border-t border-slate-100 cursor-pointer transition-colors ${open ? 'bg-sky-50/40' : 'hover:bg-slate-50/70'}`}
+                      >
+                        <td className="py-3 pl-4 pr-1">
+                          <span
+                            className={`h-6 w-6 rounded-lg flex items-center justify-center transition-all ${
+                              open ? 'bg-primary text-white rotate-90' : 'bg-slate-100 text-slate-500'
+                            }`}
                           >
-                            <Printer className="h-4 w-4" />
-                          </button>
-
-                          {/* Settle Due (if due > 0) */}
-                          {due > 0 && (
-                            <button
-                              onClick={() => handleOpenSettle(inv)}
-                              title="Settle Outstanding Due"
-                              type="button"
-                              className="px-2 py-1 rounded-lg bg-rose-50 text-rose-800 hover:bg-rose-100 transition font-bold text-[10px] flex items-center gap-1 cursor-pointer"
-                            >
-                              <CreditCard className="h-3 w-3" />
-                              <span>Settle Due</span>
-                            </button>
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          </span>
+                        </td>
+                        <td className="py-3 px-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] text-slate-400 font-mono w-4">{(meta.page - 1) * limit + idx + 1}</span>
+                            <div>
+                              <span className="font-mono font-semibold text-primary">{inv.invoiceNo}</span>
+                              <span className="block text-[10.5px] text-slate-400 mt-0.5">
+                                {new Date(inv.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3 px-3">
+                          <span className="font-semibold text-slate-900 block">{inv.patientName}</span>
+                          <span className="text-[10.5px] text-slate-500 font-mono">
+                            {inv.patientUniqueId || 'PAT-ID'} · {inv.patientPhone}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3">
+                          <div className="flex items-center gap-1.5">
+                            <span className="h-6 min-w-6 px-1.5 rounded-md bg-sky-50 text-sky-700 font-bold text-[10.5px] flex items-center justify-center">{items.length}</span>
+                            <span className="text-slate-700 truncate max-w-[220px] block">{items.map((t) => t.testName).join(', ') || '—'}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-slate-700">{inv.doctorName || 'Self / Medical Officer'}</td>
+                        <td className="py-3 px-3">
+                          <span className="text-slate-700 block">{inv.deliveryDate || '—'}</span>
+                          <span className="text-[10.5px] text-slate-400">{inv.sampleStatus || 'Pending'}</span>
+                        </td>
+                        <td className="py-3 px-3 text-right">
+                          <span className="font-bold font-mono text-slate-900 block">৳{grandTotal.toLocaleString()}</span>
+                          {due > 0 ? (
+                            <span className="text-[10.5px] font-semibold text-rose-600">Due ৳{due.toLocaleString()}</span>
+                          ) : (
+                            <span className="text-[10.5px] font-semibold text-emerald-700">Paid in full</span>
                           )}
+                        </td>
+                        <td className="py-3 px-3 text-center">
+                          <span className={`inline-flex px-2.5 py-1 rounded-full text-[10.5px] font-semibold ${payTone}`}>{inv.paymentStatus}</span>
+                        </td>
+                        <td className="py-3 pl-3 pr-4" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              onClick={() => {
+                                setSelectedInvoiceForSlip(inv);
+                                setIsSlipOpen(true);
+                              }}
+                              title="Print / view lab voucher"
+                              type="button"
+                              className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-primary hover:bg-slate-100 transition cursor-pointer"
+                            >
+                              <Printer className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              onClick={() => navigate(`/patients/${inv.patientId}`)}
+                              title="Patient profile"
+                              type="button"
+                              className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-primary hover:bg-slate-100 transition cursor-pointer"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                            </button>
+                            {due > 0 && (
+                              <button
+                                onClick={() => handleOpenSettle(inv)}
+                                title="Settle due"
+                                type="button"
+                                className="h-7 px-2.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 transition font-semibold text-[10.5px] flex items-center gap-1 cursor-pointer"
+                              >
+                                <CreditCard className="h-3 w-3" />
+                                Settle
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
 
-                          {/* View Patient Profile */}
-                          <button
-                            onClick={() => navigate(`/patients/${inv.patientId}`)}
-                            title="View Patient Permanent Profile"
-                            type="button"
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-primary hover:bg-slate-100 transition cursor-pointer"
-                          >
-                            <Eye className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                      {open && (
+                        <tr className="bg-sky-50/40">
+                          <td colSpan={9} className="px-4 pb-4 pt-0">
+                            <div className="grid grid-cols-1 xl:grid-cols-[2fr_1fr] gap-3 rounded-2xl bg-white border border-sky-100 p-4">
+                              {/* Tests */}
+                              <div>
+                                <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 mb-2">
+                                  <FlaskConical className="h-3.5 w-3.5" /> Tests ordered ({items.length})
+                                </h4>
+                                <div className="rounded-xl border border-slate-100 overflow-hidden">
+                                  <table className="w-full text-[11.5px]">
+                                    <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400">
+                                      <tr>
+                                        <th className="text-left py-1.5 px-2.5 font-semibold">Test</th>
+                                        <th className="text-left py-1.5 px-2.5 font-semibold">Sample / room</th>
+                                        <th className="text-left py-1.5 px-2.5 font-semibold">Delivery</th>
+                                        <th className="text-right py-1.5 px-2.5 font-semibold">Price</th>
+                                        <th className="text-right py-1.5 px-2.5 font-semibold">Final</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {items.map((t, i) => (
+                                        <tr key={`${t.testName}-${i}`} className="border-t border-slate-100">
+                                          <td className="py-1.5 px-2.5">
+                                            <span className="font-semibold text-slate-800">{t.testName}</span>
+                                            {t.quantity && t.quantity > 1 ? <span className="text-slate-400"> ×{t.quantity}</span> : null}
+                                            {t.category ? <span className="block text-[10px] text-slate-400">{t.category}</span> : null}
+                                          </td>
+                                          <td className="py-1.5 px-2.5 text-slate-600">{[t.sampleType, t.roomNumber && `Room ${t.roomNumber}`].filter(Boolean).join(' · ') || '—'}</td>
+                                          <td className="py-1.5 px-2.5 text-slate-600">{t.deliveryDate || inv.deliveryDate || '—'}</td>
+                                          <td className="py-1.5 px-2.5 text-right font-mono text-slate-500">৳{n(t.price).toLocaleString()}</td>
+                                          <td className="py-1.5 px-2.5 text-right font-mono font-semibold text-slate-800">
+                                            ৳{n(t.finalAmount).toLocaleString()}
+                                            {n(t.discountAmount) > 0 && <span className="block text-[10px] text-emerald-600 font-normal">−৳{n(t.discountAmount).toLocaleString()}</span>}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                                <div className="flex flex-wrap gap-x-5 gap-y-1 mt-2.5 text-[11px] text-slate-500">
+                                  <span>
+                                    Patient: <strong className="text-slate-700">{[inv.patientAge ? `${inv.patientAge} yrs` : null, inv.patientGender].filter(Boolean).join(' · ') || '—'}</strong>
+                                  </span>
+                                  <span>
+                                    Doctor: <strong className="text-slate-700">{inv.doctorName || 'Self / Medical Officer'}</strong>
+                                  </span>
+                                  <span>
+                                    Sample: <strong className="text-slate-700">{inv.sampleStatus || 'Pending'}</strong>
+                                  </span>
+                                </div>
+                                {inv.notes && <p className="mt-2 rounded-xl bg-slate-50 p-2.5 text-[11px] text-slate-600"><strong className="text-slate-700">Notes:</strong> {inv.notes}</p>}
+                              </div>
+
+                              {/* Bill */}
+                              <div className="space-y-1.5 xl:border-l xl:border-slate-100 xl:pl-4">
+                                <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 mb-1">
+                                  <CreditCard className="h-3.5 w-3.5" /> Bill · {inv.paymentMethod || 'Cash'}
+                                </h4>
+                                <div className="flex justify-between">
+                                  <span className="text-slate-500">Subtotal</span>
+                                  <span className="font-mono text-slate-800">৳{n(inv.subtotal).toLocaleString()}</span>
+                                </div>
+                                {n(inv.discountAmount) > 0 && (
+                                  <div className="flex justify-between text-emerald-700">
+                                    <span>Discount</span>
+                                    <span className="font-mono">−৳{n(inv.discountAmount).toLocaleString()}</span>
+                                  </div>
+                                )}
+                                <div className="flex justify-between pt-1.5 border-t border-dashed border-slate-200 font-bold text-slate-900">
+                                  <span>Total</span>
+                                  <span className="font-mono">৳{grandTotal.toLocaleString()}</span>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2 pt-1">
+                                  <div className="rounded-xl bg-emerald-50 px-2.5 py-1.5">
+                                    <span className="block text-[10px] text-emerald-700 font-semibold">Paid</span>
+                                    <span className="font-mono font-bold text-emerald-800">৳{paid.toLocaleString()}</span>
+                                  </div>
+                                  <div className={`rounded-xl px-2.5 py-1.5 ${due > 0 ? 'bg-rose-50' : 'bg-slate-50'}`}>
+                                    <span className={`block text-[10px] font-semibold ${due > 0 ? 'text-rose-600' : 'text-slate-500'}`}>Due</span>
+                                    <span className={`font-mono font-bold ${due > 0 ? 'text-rose-700' : 'text-slate-600'}`}>৳{due.toLocaleString()}</span>
+                                  </div>
+                                </div>
+                                {due > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenSettle(inv)}
+                                    className="w-full mt-1 h-8 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                                  >
+                                    <CreditCard className="h-3.5 w-3.5" /> Settle ৳{due.toLocaleString()} now
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
                   );
                 })
               )}
@@ -429,7 +508,6 @@ export const DiagnosticInvoicesPage: React.FC = () => {
           </table>
         </div>
 
-        {/* Pagination Controls */}
         <TablePager
           page={meta.page}
           totalPages={meta.totalPages}

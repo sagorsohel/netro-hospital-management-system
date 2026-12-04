@@ -878,6 +878,7 @@ export const StaffPage: React.FC = () => {
           {pagination.totalPages > 1 && (
             <div className="pt-2">
               <Pagination
+                noun="staff"
                 currentPage={pagination.page}
                 totalPages={pagination.totalPages}
                 onPageChange={(p) => setPage(p)}

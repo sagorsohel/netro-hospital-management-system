@@ -335,6 +335,7 @@ export const DepartmentPage: React.FC = () => {
 
       {/* 4. Global 1 2 3 4 Pagination */}
       <Pagination
+        noun="departments"
         currentPage={pagination.page}
         totalPages={pagination.totalPages}
         totalItems={pagination.total}

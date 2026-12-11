@@ -36,6 +36,8 @@ export interface Pharmacy {
   email?: string | null;
   licenseNo: string;
   isActive: boolean;
+  /** only one pharmacy is the main branch */
+  isMainBranch?: boolean;
   createdBy?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -50,6 +52,8 @@ export interface CreatePharmacyPayload {
   phone: string;
   email?: string;
   licenseNo: string;
+  /** make this the main branch (the current main branch stops being main) */
+  isMainBranch?: boolean;
   owner: {
     name: string;
     phone: string;
@@ -183,6 +187,19 @@ export const pharmacyApi = baseApi.injectEndpoints({
       ],
     }),
 
+    setMainBranch: builder.mutation<
+      PharmacySingleResponse,
+      { id: number | string; isMainBranch: boolean }
+    >({
+      query: ({ id, isMainBranch }) => ({
+        url: `/pharmacies/${id}/main-branch`,
+        method: 'PATCH',
+        body: { isMainBranch },
+      }),
+      // the old main branch changes too, so refresh every pharmacy
+      invalidatesTags: ['Pharmacies'],
+    }),
+
     resetOwnerPassword: builder.mutation<
       { success: boolean; message: string },
       { id: number | string; data: ResetOwnerPasswordPayload }
@@ -280,6 +297,7 @@ export const {
   useCreatePharmacyMutation,
   useUpdatePharmacyMutation,
   useUpdatePharmacyStatusMutation,
+  useSetMainBranchMutation,
   useResetOwnerPasswordMutation,
   useGetPharmacyUsersQuery,
   useCreatePharmacyUserMutation,

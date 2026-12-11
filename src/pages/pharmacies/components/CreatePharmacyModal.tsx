@@ -13,8 +13,10 @@ import {
   AlertCircle,
   CheckCircle2,
   Sparkles,
+  Crown,
 } from 'lucide-react';
-import { useCreatePharmacyMutation } from '../../../store/api/pharmacyApi';
+import { useCreatePharmacyMutation, useGetPharmaciesQuery } from '../../../store/api/pharmacyApi';
+import { MainBranchConfirmModal } from './MainBranchConfirmModal';
 import { Label } from '../../../components/ui/label';
 import { Input } from '../../../components/ui/input';
 
@@ -47,6 +49,12 @@ export const CreatePharmacyModal: React.FC<CreatePharmacyModalProps> = ({
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Main branch: only one pharmacy can be it; the main branch is always listed first
+  const [isMainBranch, setIsMainBranch] = useState(false);
+  const [confirmMain, setConfirmMain] = useState(false);
+  const { data: firstPage } = useGetPharmaciesQuery({ page: 1, limit: 1 }, { skip: !isOpen });
+  const currentMain = firstPage?.data?.[0]?.isMainBranch ? firstPage.data[0] : null;
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -64,6 +72,15 @@ export const CreatePharmacyModal: React.FC<CreatePharmacyModalProps> = ({
       return setErrorMessage('Owner initial password must be at least 6 characters.');
     }
 
+    // making it the main branch always needs a yes first
+    if (isMainBranch) {
+      setConfirmMain(true);
+      return;
+    }
+    await save();
+  };
+
+  const save = async () => {
     try {
       const response = await createPharmacy({
         name: name.trim(),
@@ -71,6 +88,7 @@ export const CreatePharmacyModal: React.FC<CreatePharmacyModalProps> = ({
         phone: phone.trim(),
         email: email.trim() || undefined,
         licenseNo: licenseNo.trim(),
+        isMainBranch,
         owner: {
           name: ownerName.trim(),
           phone: ownerPhone.trim(),
@@ -80,10 +98,12 @@ export const CreatePharmacyModal: React.FC<CreatePharmacyModalProps> = ({
       }).unwrap();
 
       if (response.success) {
+        setConfirmMain(false);
         onSuccess?.(response.data.id);
         handleClose();
       }
     } catch (err: any) {
+      setConfirmMain(false);
       const msg =
         err?.data?.message ||
         err?.data?.error ||
@@ -104,6 +124,8 @@ export const CreatePharmacyModal: React.FC<CreatePharmacyModalProps> = ({
     setOwnerPassword('');
     setShowPassword(false);
     setErrorMessage(null);
+    setIsMainBranch(false);
+    setConfirmMain(false);
     onClose();
   };
 
@@ -238,6 +260,37 @@ export const CreatePharmacyModal: React.FC<CreatePharmacyModalProps> = ({
             </div>
           </div>
 
+          {/* Main branch */}
+          <label
+            className={`flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-colors ${
+              isMainBranch ? 'bg-amber-50 border-amber-300' : 'bg-slate-50/70 border-slate-200 hover:border-amber-200'
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={isMainBranch}
+              onChange={(e) => setIsMainBranch(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-amber-500 cursor-pointer"
+            />
+            <div className="flex-1">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-dark">
+                <Crown className={`h-4 w-4 ${isMainBranch ? 'text-amber-500' : 'text-slate-400'}`} />
+                Make this the main branch
+              </div>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Only one pharmacy can be the main branch.
+                {currentMain ? (
+                  <>
+                    {' '}Now: <span className="font-bold text-slate-700">{currentMain.name} (#{currentMain.id})</span> — it will stop
+                    being main if you tick this.
+                  </>
+                ) : (
+                  ' No main branch is set yet.'
+                )}
+              </p>
+            </div>
+          </label>
+
           {/* Section 2: Initial Pharmacy Owner Profile */}
           <div className="space-y-4 pt-2">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -360,6 +413,15 @@ export const CreatePharmacyModal: React.FC<CreatePharmacyModalProps> = ({
           </div>
         </form>
       </div>
+      <MainBranchConfirmModal
+        isOpen={confirmMain}
+        mode="make"
+        target={{ id: 0, name: name.trim() }}
+        currentMain={currentMain ? { id: currentMain.id, name: currentMain.name } : null}
+        isLoading={isLoading}
+        onConfirm={save}
+        onClose={() => setConfirmMain(false)}
+      />
     </div>
   );
 };

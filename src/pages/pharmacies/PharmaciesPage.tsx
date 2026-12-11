@@ -19,13 +19,16 @@ import {
   ShieldAlert,
   AlertCircle,
   Filter,
+  Crown,
 } from 'lucide-react';
 import { useAppSelector } from '../../store/hooks';
 import {
   useGetPharmaciesQuery,
   useUpdatePharmacyStatusMutation,
+  useSetMainBranchMutation,
   type Pharmacy,
 } from '../../store/api/pharmacyApi';
+import { MainBranchConfirmModal } from './components/MainBranchConfirmModal';
 import { CreatePharmacyModal } from './components/CreatePharmacyModal';
 import { EditPharmacyModal } from './components/EditPharmacyModal';
 import { PharmacyDetailsModal } from './components/PharmacyDetailsModal';
@@ -64,6 +67,35 @@ export const PharmaciesPage: React.FC = () => {
   });
 
   const pharmaciesList: Pharmacy[] = response?.data || [];
+
+  // Main branch (the list always puts it first, so page 1 / limit 1 finds it)
+  const { data: firstPage } = useGetPharmaciesQuery({ page: 1, limit: 1 });
+  const mainBranch = firstPage?.data?.[0]?.isMainBranch ? firstPage.data[0] : null;
+  const [setMainBranch, { isLoading: isSettingMain }] = useSetMainBranchMutation();
+  const [mainAsk, setMainAsk] = useState<{ pharmacy: Pharmacy; mode: 'make' | 'remove' } | null>(null);
+
+  const askMainBranch = (pharmacy: Pharmacy) => {
+    setActionError(null);
+    setActionSuccess(null);
+    if (!pharmacy.isMainBranch && !pharmacy.isActive) {
+      setActionError(`${pharmacy.name} is inactive. Activate it before making it the main branch.`);
+      return;
+    }
+    setMainAsk({ pharmacy, mode: pharmacy.isMainBranch ? 'remove' : 'make' });
+  };
+
+  const confirmMainBranch = async () => {
+    if (!mainAsk) return;
+    try {
+      const res = await setMainBranch({ id: mainAsk.pharmacy.id, isMainBranch: mainAsk.mode === 'make' }).unwrap();
+      setActionSuccess(res.message || 'Main branch updated.');
+      setTimeout(() => setActionSuccess(null), 4000);
+    } catch (err: any) {
+      setActionError(err?.data?.message || 'Failed to change the main branch.');
+    } finally {
+      setMainAsk(null);
+    }
+  };
   const pagination = response?.pagination || { total: 0, page: 1, limit: 10, totalPages: 1 };
 
   // Calculate quick metrics
@@ -196,6 +228,35 @@ export const PharmaciesPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Main branch strip */}
+      <div
+        className={`rounded-3xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+          mainBranch ? 'bg-gradient-to-r from-amber-50 via-white to-white border-amber-200/80' : 'bg-white border-dashed border-slate-200'
+        }`}
+      >
+        <div className="flex items-center gap-3">
+          <div className={`h-10 w-10 rounded-2xl flex items-center justify-center ${mainBranch ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/30' : 'bg-slate-100 text-slate-400'}`}>
+            <Crown className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-600">Main Branch</div>
+            {mainBranch ? (
+              <div className="text-sm font-black text-dark">
+                {mainBranch.name} <span className="font-mono text-xs text-slate-400">#{mainBranch.id}</span>
+              </div>
+            ) : (
+              <div className="text-xs text-slate-500">No main branch yet — tap the crown on a pharmacy to choose one.</div>
+            )}
+          </div>
+        </div>
+        {mainBranch && (
+          <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+            <MapPin className="h-3.5 w-3.5 text-slate-400" />
+            <span className="truncate max-w-xs">{mainBranch.address}</span>
+          </div>
+        )}
+      </div>
+
       {/* 3. Search and Filter Bar */}
       <div className="bg-white rounded-3xl p-4 border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.02)] flex flex-col md:flex-row items-center justify-between gap-3">
         {/* Search */}
@@ -285,7 +346,7 @@ export const PharmaciesPage: React.FC = () => {
                 {pharmaciesList.map((pharmacy) => (
                   <tr
                     key={pharmacy.id}
-                    className="hover:bg-slate-50/50 transition-colors group"
+                    className={`transition-colors group ${pharmacy.isMainBranch ? 'bg-amber-50/40 hover:bg-amber-50/70' : 'hover:bg-slate-50/50'}`}
                   >
                     {/* Code */}
                     <td className="py-3.5 px-4 font-mono font-bold text-dark whitespace-nowrap">
@@ -296,7 +357,15 @@ export const PharmaciesPage: React.FC = () => {
 
                     {/* Pharmacy & License */}
                     <td className="py-3.5 px-4">
-                      <div className="font-bold text-dark text-xs">{pharmacy.name}</div>
+                      <div className="font-bold text-dark text-xs flex items-center gap-1.5 flex-wrap">
+                        <span>{pharmacy.name}</span>
+                        {pharmacy.isMainBranch && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[9.5px] font-black uppercase tracking-wider">
+                            <Crown className="h-3 w-3" />
+                            Main Branch
+                          </span>
+                        )}
+                      </div>
                       <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono mt-0.5">
                         <FileBadge className="h-3.5 w-3.5 text-slate-400" />
                         <span>{pharmacy.licenseNo}</span>
@@ -358,6 +427,23 @@ export const PharmaciesPage: React.FC = () => {
                     {/* Actions */}
                     <td className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
+                        {/* Main branch */}
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => askMainBranch(pharmacy)}
+                            disabled={isSettingMain}
+                            title={pharmacy.isMainBranch ? 'Main branch (click to remove)' : 'Make main branch'}
+                            className={`h-8 w-8 rounded-xl flex items-center justify-center border transition-colors cursor-pointer ${
+                              pharmacy.isMainBranch
+                                ? 'bg-amber-500 border-amber-500 text-white hover:bg-amber-600'
+                                : 'text-slate-400 hover:text-amber-600 hover:bg-amber-50 border-slate-200/70'
+                            }`}
+                          >
+                            <Crown className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+
                         {/* Manage Staff */}
                         <button
                           type="button"
@@ -438,6 +524,16 @@ export const PharmaciesPage: React.FC = () => {
       </div>
 
       {/* Modals */}
+      <MainBranchConfirmModal
+        isOpen={!!mainAsk}
+        mode={mainAsk?.mode || 'make'}
+        target={mainAsk ? { id: mainAsk.pharmacy.id, name: mainAsk.pharmacy.name } : null}
+        currentMain={mainBranch ? { id: mainBranch.id, name: mainBranch.name } : null}
+        isLoading={isSettingMain}
+        onConfirm={confirmMainBranch}
+        onClose={() => setMainAsk(null)}
+      />
+
       <CreatePharmacyModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}

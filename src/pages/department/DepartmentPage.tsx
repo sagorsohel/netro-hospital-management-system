@@ -30,6 +30,7 @@ import {
 import { DepartmentModal } from './components/DepartmentModal';
 import { DeleteConfirmModal } from '../../components/common/DeleteConfirmModal';
 import { Pagination } from '../../components/common/Pagination';
+import { can } from '../../lib/permissions';
 
 // Helper to render Lucide icon dynamically from string name
 const renderDepartmentIcon = (iconName?: string) => {
@@ -62,7 +63,8 @@ const renderDepartmentIcon = (iconName?: string) => {
 
 export const DepartmentPage: React.FC = () => {
   const user = useAppSelector((state) => state.auth.user);
-  const isAdmin = user?.role === 'admin';
+  // anyone given the Departments page can do its work
+  const isAdmin = can(user, 'departments');
 
   const [page, setPage] = useState(1);
   const [limit] = useState(8);

@@ -21,7 +21,9 @@ import {
   Store,
   Ticket,
   FileText,
+  KeyRound,
 } from 'lucide-react';
+import { userPermissions, type HospitalPermission } from '../../lib/permissions';
 
 export const HospitalSidebar: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -30,32 +32,35 @@ export const HospitalSidebar: React.FC = () => {
   const user = useAppSelector((state) => state.auth.user);
   const currentRole = (user?.role || 'admin').toLowerCase();
 
-  const allNavItems = [
-    // Shareholder portal only (exclusive: hidden even for admins)
-    { id: 'my-shares', path: '/my-shares', label: 'My Shares', icon: Ticket, roles: ['shareholder'], exclusive: true },
-    { id: 'dashboard', path: '/dashboard', label: 'Dashboard', icon: LayoutGrid, roles: ['admin', 'receptionist', 'lab_technician', 'accountant', 'doctor', 'hr_manager'] },
-    { id: 'patients', path: '/patients', label: 'Patient Profiles', icon: UserCheck, roles: ['admin', 'receptionist', 'doctor'] },
-    { id: 'serials', path: '/serials', label: 'Doctor Serials', icon: CalendarClock, roles: ['admin', 'receptionist', 'doctor'] },
-    { id: 'admission-pos', path: '/admissions/new', label: 'Admission POS', icon: BedDouble, roles: ['admin', 'receptionist', 'accountant'] },
-    { id: 'admissions', path: '/admissions', label: 'Admission Invoices', icon: FileText, roles: ['admin', 'receptionist', 'accountant'] },
-    { id: 'test-pos', path: '/tests/pos', label: 'Lab & Test POS', icon: FlaskConical, roles: ['admin', 'receptionist', 'lab_technician'] },
-    { id: 'lab-workstation', path: '/tests/lab-workstation', label: 'Lab Workstation', icon: Barcode, roles: ['admin', 'lab_technician'] },
-    { id: 'test-invoices', path: '/tests/invoices', label: 'Diagnostic Invoices', icon: ClipboardList, roles: ['admin', 'receptionist', 'lab_technician', 'accountant'] },
-    { id: 'pharmacies', path: '/pharmacies', label: 'Pharmacies', icon: Store, roles: ['admin'] },
-    { id: 'shareholders', path: '/shareholders', label: 'Shareholder Panel', icon: PieChart, roles: ['admin', 'accountant'] },
-    { id: 'departments', path: '/departments', label: 'Departments', icon: Building2, roles: ['admin', 'hr_manager'] },
-    { id: 'doctors', path: '/doctors', label: 'Doctors', icon: Stethoscope, roles: ['admin', 'receptionist', 'doctor'] },
-    { id: 'expenses', path: '/expenses', label: 'Expenses', icon: Receipt, roles: ['admin', 'accountant', 'shareholder'] },
-    { id: 'staff', path: '/staff', label: 'Staff & HR', icon: Users, roles: ['admin', 'hr_manager'] },
-    { id: 'equipment', path: '/equipment', label: 'Equipment', icon: Cpu, roles: ['admin', 'hr_manager', 'shareholder'] },
-    { id: 'settings', path: '/settings', label: 'Settings & Rooms', icon: Settings, roles: ['admin'] },
+  const allNavItems: { id: string; path: string; label: string; icon: React.ElementType; perm?: HospitalPermission; shareholderOnly?: boolean; shareholderToo?: boolean }[] = [
+    // Shareholder portal only
+    { id: 'my-shares', path: '/my-shares', label: 'My Shares', icon: Ticket, shareholderOnly: true },
+    { id: 'dashboard', path: '/dashboard', label: 'Dashboard', icon: LayoutGrid, perm: 'dashboard' },
+    { id: 'patients', path: '/patients', label: 'Patient Profiles', icon: UserCheck, perm: 'patients' },
+    { id: 'serials', path: '/serials', label: 'Doctor Serials', icon: CalendarClock, perm: 'serials' },
+    { id: 'admission-pos', path: '/admissions/new', label: 'Admission POS', icon: BedDouble, perm: 'admission_pos' },
+    { id: 'admissions', path: '/admissions', label: 'Admission Invoices', icon: FileText, perm: 'admission_invoices' },
+    { id: 'test-pos', path: '/tests/pos', label: 'Lab & Test POS', icon: FlaskConical, perm: 'test_pos' },
+    { id: 'lab-workstation', path: '/tests/lab-workstation', label: 'Lab Workstation', icon: Barcode, perm: 'lab_workstation' },
+    { id: 'test-invoices', path: '/tests/invoices', label: 'Diagnostic Invoices', icon: ClipboardList, perm: 'test_invoices' },
+    { id: 'pharmacies', path: '/pharmacies', label: 'Pharmacies', icon: Store, perm: 'pharmacies' },
+    { id: 'shareholders', path: '/shareholders', label: 'Shareholder Panel', icon: PieChart, perm: 'shareholders' },
+    { id: 'departments', path: '/departments', label: 'Departments', icon: Building2, perm: 'departments' },
+    { id: 'doctors', path: '/doctors', label: 'Doctors', icon: Stethoscope, perm: 'doctors' },
+    { id: 'expenses', path: '/expenses', label: 'Expenses', icon: Receipt, perm: 'expenses', shareholderToo: true },
+    { id: 'staff', path: '/staff', label: 'Staff & HR', icon: Users, perm: 'staff' },
+    { id: 'equipment', path: '/equipment', label: 'Equipment', icon: Cpu, perm: 'equipment', shareholderToo: true },
+    { id: 'users', path: '/users', label: 'Users & Permissions', icon: KeyRound, perm: 'users' },
+    { id: 'settings', path: '/settings', label: 'Settings & Rooms', icon: Settings, perm: 'settings' },
   ];
 
-  // Role-based Access Control filtering (Section 4.11)
+  // only the pages this user was given
+  const mine = userPermissions(user);
+  const isShareholder = currentRole === 'shareholder';
   const navItems = allNavItems.filter((item) => {
-    if ('exclusive' in item && item.exclusive) return item.roles.includes(currentRole);
-    if (currentRole === 'admin' || currentRole === 'super_admin') return true;
-    return item.roles.includes(currentRole);
+    if (isShareholder) return Boolean(item.shareholderOnly || item.shareholderToo);
+    if (item.shareholderOnly) return false;
+    return !item.perm || mine.includes(item.perm);
   });
 
   const handleSignOut = () => {
@@ -69,7 +74,7 @@ export const HospitalSidebar: React.FC = () => {
     }
     // "Admission POS" (/admissions/new) and "Admission Invoices" (/admissions) are separate items
     if (path === '/admissions') return location.pathname === '/admissions';
-    return location.pathname.startsWith(path);
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
 
   return (
@@ -118,7 +123,7 @@ export const HospitalSidebar: React.FC = () => {
               {user?.name || 'Admin User'}
             </h5>
             <p className="text-[10px] text-slate-400 truncate">
-              {user?.email || 'admin@hospital.com'}
+              {user?.email || user?.phone || ''}
             </p>
           </div>
         </div>

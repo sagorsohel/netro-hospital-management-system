@@ -24,19 +24,21 @@ import { ShareholdersPage } from './pages/shareholders/ShareholdersPage';
 import { ShareholderFormPage } from './pages/shareholders/ShareholderFormPage';
 import { SharePlansPage } from './pages/shareholders/SharePlansPage';
 import { MySharesPage } from './pages/shareholders/MySharesPage';
-import { homePathForRole, isPathAllowedForRole } from './lib/roleAccess';
+import { homePathFor, isPathAllowed } from './lib/roleAccess';
+import { UsersPermissionsPage } from './pages/users/UsersPermissionsPage';
+import { NoAccessPage } from './pages/users/NoAccessPage';
 import { PharmaciesPage } from './pages/pharmacies/PharmaciesPage';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
-  const role = useAppSelector((state) => state.auth.user?.role);
+  const user = useAppSelector((state) => state.auth.user);
   const location = useLocation();
   if (!isAuthenticated) {
     return <Navigate to="/" replace />;
   }
-  // Restricted roles (e.g. shareholder) are sent back to their allowed pages
-  if (!isPathAllowedForRole(role, location.pathname)) {
-    return <Navigate to={homePathForRole(role)} replace />;
+  // only the pages this user was given (shareholders: their own portal)
+  if (!isPathAllowed(user, location.pathname)) {
+    return <Navigate to={homePathFor(user)} replace />;
   }
   return <>{children}</>;
 };
@@ -81,6 +83,8 @@ export const App: React.FC = () => {
           <Route path="/staff" element={<StaffPage />} />
           <Route path="/equipment" element={<EquipmentPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/users" element={<UsersPermissionsPage />} />
+          <Route path="/no-access" element={<NoAccessPage />} />
         </Route>
 
         {/* Fallback route */}

@@ -10,6 +10,13 @@ export interface UserProfile {
   avatar?: string;
   branchName?: string;
   phone?: string;
+  isActive?: boolean;
+  isSuperAdmin?: boolean;
+  /** pages this user can open (server decides) */
+  permissions?: string[];
+  /** the custom list saved for them (null = role defaults / full access) */
+  customPermissions?: string[] | null;
+  createdAt?: string;
 }
 
 interface AuthState {
@@ -68,6 +75,16 @@ const authSlice = createSlice({
         // ignore
       }
     },
+    /** fresh profile from /auth/me (pages may have changed since login) */
+    userRefreshed: (state, action: PayloadAction<UserProfile>) => {
+      if (!state.isAuthenticated) return;
+      state.user = { ...state.user, ...action.payload };
+      try {
+        localStorage.setItem('netro_auth_state', JSON.stringify(state));
+      } catch {
+        // ignore
+      }
+    },
     setActiveModule: (state, action: PayloadAction<AppModule>) => {
       state.activeModule = action.payload;
       try {
@@ -79,5 +96,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { loginSuccess, logout, setActiveModule } = authSlice.actions;
+export const { loginSuccess, logout, setActiveModule, userRefreshed } = authSlice.actions;
 export default authSlice.reducer;

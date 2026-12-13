@@ -15,34 +15,29 @@ import {
   FlaskConical,
   BedDouble,
   Sparkles,
-  HelpCircle,
   X,
-  UserCheck,
-  Pill,
 } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { useLoginMutation } from "../../store/api/authApi";
-import { homePathForRole } from "../../lib/roleAccess";
+import { homePathFor } from "../../lib/roleAccess";
 
 export const LoginPage: React.FC = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
-  const authUserRole = useAppSelector((state) => state.auth.user?.role);
+  const authUser = useAppSelector((state) => state.auth.user);
   const [loginMutation, { isLoading: isLoginLoading }] = useLoginMutation();
 
-  const [email, setEmail] = useState("admin@gmail.com");
-  const [password, setPassword] = useState("12345678");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
-  const [showHelpModal, setShowHelpModal] = useState(false);
-  const [activeDemo, setActiveDemo] = useState<string | null>("admin");
 
   // If already authenticated, redirect to /dashboard
   if (isAuthenticated) {
-    return <Navigate to={homePathForRole(authUserRole)} replace />;
+    return <Navigate to={homePathFor(authUser)} replace />;
   }
 
   const performLogin = async (loginEmail: string, loginPass: string) => {
@@ -55,7 +50,7 @@ export const LoginPage: React.FC = () => {
       }).unwrap();
 
       if (!data.success || !data.token) {
-        throw new Error(data.message || "Invalid email or password.");
+        throw new Error(data.message || "Invalid email/phone or password.");
       }
 
       dispatch(
@@ -65,7 +60,7 @@ export const LoginPage: React.FC = () => {
         })
       );
 
-      navigate(homePathForRole(data.user?.role));
+      navigate(homePathFor(data.user));
     } catch (err: any) {
       const message =
         err?.data?.message ||
@@ -78,7 +73,7 @@ export const LoginPage: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) {
-      setError("Please enter your staff email address.");
+      setError("Please enter your email or phone number.");
       return;
     }
     if (!password) {
@@ -86,19 +81,6 @@ export const LoginPage: React.FC = () => {
       return;
     }
     performLogin(email, password);
-  };
-
-  const handleQuickDemo = (role: "admin" | "pharmacy") => {
-    setActiveDemo(role);
-    if (role === "admin") {
-      setEmail("admin@gmail.com");
-      setPassword("12345678");
-      performLogin("admin@gmail.com", "12345678");
-    } else {
-      setEmail("pharmacy@netro.com");
-      setPassword("12345678");
-      performLogin("pharmacy@netro.com", "12345678");
-    }
   };
 
   return (
@@ -263,14 +245,16 @@ export const LoginPage: React.FC = () => {
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                   <Mail className="h-3.5 w-3.5 text-slate-400" />
-                  Staff Email Address
+                  Email or Phone Number
                 </label>
                 <div className="relative">
                   <Input
-                    type="email"
+                    type="text"
+                    inputMode="email"
+                    autoComplete="username"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@netro.com"
+                    placeholder="admin@netro.com or 017XXXXXXXX"
                     className="h-11 px-3.5 rounded-xl border-slate-200 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm text-slate-800 transition-all placeholder:text-slate-400"
                     required
                   />
@@ -284,14 +268,6 @@ export const LoginPage: React.FC = () => {
                     <Lock className="h-3.5 w-3.5 text-slate-400" />
                     Password
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowHelpModal(true)}
-                    className="text-xs text-primary hover:text-primary-hover hover:underline font-medium inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <HelpCircle className="h-3 w-3" />
-                    Default Logins?
-                  </button>
                 </div>
                 <div className="relative">
                   <Input
@@ -351,68 +327,6 @@ export const LoginPage: React.FC = () => {
               </Button>
             </form>
 
-            {/* Quick 1-Click Demo Login Bar */}
-            <div className="pt-4 border-t border-slate-100">
-              <div className="text-center text-[11px] text-slate-400 mb-3 font-medium flex items-center justify-center gap-2">
-                <span className="h-px w-10 bg-slate-200" />
-                <span>1-Click Fast Demo Login</span>
-                <span className="h-px w-10 bg-slate-200" />
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                {/* Admin Quick Login */}
-                <button
-                  type="button"
-                  onClick={() => handleQuickDemo("admin")}
-                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
-                    activeDemo === "admin"
-                      ? "border-primary/40 bg-emerald-50/70 text-slate-900 shadow-xs"
-                      : "border-slate-200/80 bg-slate-50/60 hover:bg-emerald-50/40 hover:border-primary/30 text-slate-700"
-                  }`}
-                >
-                  <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <UserCheck className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold text-slate-800 truncate flex items-center gap-1.5">
-                      <span>Hospital Admin</span>
-                      <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded bg-primary/15 text-primary">
-                        Super Admin
-                      </span>
-                    </div>
-                    <div className="text-[10px] text-slate-500 truncate">
-                      admin@gmail.com
-                    </div>
-                  </div>
-                </button>
-
-                {/* Pharmacy Quick Login */}
-                <button
-                  type="button"
-                  onClick={() => handleQuickDemo("pharmacy")}
-                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
-                    activeDemo === "pharmacy"
-                      ? "border-secondary/40 bg-sky-50/70 text-slate-900 shadow-xs"
-                      : "border-slate-200/80 bg-slate-50/60 hover:bg-sky-50/40 hover:border-secondary/30 text-slate-700"
-                  }`}
-                >
-                  <div className="h-8 w-8 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
-                    <Pill className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold text-slate-800 truncate flex items-center gap-1.5">
-                      <span>Pharmacist</span>
-                      <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded bg-secondary/15 text-secondary">
-                        Clinical
-                      </span>
-                    </div>
-                    <div className="text-[10px] text-slate-500 truncate">
-                      pharmacy@netro.com
-                    </div>
-                  </div>
-                </button>
-              </div>
-            </div>
-
             {/* Bottom Security Note */}
             <div className="text-center pt-2">
               <span className="text-[11px] text-slate-400 inline-flex items-center gap-1.5">
@@ -424,82 +338,6 @@ export const LoginPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Helper Modal for Default Logins */}
-      {showHelpModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                  <ShieldCheck className="h-4 w-4" />
-                </div>
-                <h4 className="text-sm font-bold text-slate-900">
-                  Pre-configured Accounts
-                </h4>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowHelpModal(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Use any of the verified seed accounts below to access different hospital roles:
-            </p>
-
-            <div className="space-y-2 text-xs">
-              <div
-                onClick={() => {
-                  setEmail("admin@gmail.com");
-                  setPassword("12345678");
-                  setShowHelpModal(false);
-                }}
-                className="p-3 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200/80 cursor-pointer transition-colors"
-              >
-                <div className="font-semibold text-slate-800">
-                  Hospital Admin / Super Admin
-                </div>
-                <div className="text-slate-500 text-[11px]">
-                  Email: <code className="text-primary font-mono">admin@gmail.com</code>
-                </div>
-                <div className="text-slate-500 text-[11px]">
-                  Password: <code className="text-slate-700 font-mono">12345678</code>
-                </div>
-              </div>
-
-              <div
-                onClick={() => {
-                  setEmail("pharmacy@netro.com");
-                  setPassword("12345678");
-                  setShowHelpModal(false);
-                }}
-                className="p-3 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200/80 cursor-pointer transition-colors"
-              >
-                <div className="font-semibold text-slate-800">
-                  Chief Pharmacist (Medical Store)
-                </div>
-                <div className="text-slate-500 text-[11px]">
-                  Email: <code className="text-secondary font-mono">pharmacy@netro.com</code>
-                </div>
-                <div className="text-slate-500 text-[11px]">
-                  Password: <code className="text-slate-700 font-mono">12345678</code>
-                </div>
-              </div>
-            </div>
-
-            <Button
-              type="button"
-              onClick={() => setShowHelpModal(false)}
-              className="w-full h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
-            >
-              Close
-            </Button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

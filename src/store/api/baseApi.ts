@@ -61,6 +61,7 @@ export const baseApi = createApi({
     'Pharmacies',
     'Shareholders',
     'SharePlans',
+    'Users',
   ],
 
   endpoints: () => ({}),

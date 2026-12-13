@@ -38,7 +38,8 @@ import { Pagination } from '../../components/common/Pagination';
 
 export const PharmaciesPage: React.FC = () => {
   const user = useAppSelector((state) => state.auth.user);
-  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+  // create / edit / switch off / main branch / owner password: super admin only
+  const isAdmin = user?.role === 'super_admin';
 
   // Filters & Pagination
   const [page, setPage] = useState(1);
@@ -154,7 +155,7 @@ export const PharmaciesPage: React.FC = () => {
         ) : (
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 text-xs font-semibold">
             <Lock className="h-3.5 w-3.5 text-slate-400" />
-            <span>Hospital Admin Only</span>
+            <span>Only the super admin can add or edit pharmacies</span>
           </div>
         )}
       </div>
@@ -406,9 +407,9 @@ export const PharmaciesPage: React.FC = () => {
                     <td className="py-3.5 px-4 text-center">
                       <button
                         type="button"
-                        onClick={() => handleToggleStatus(pharmacy)}
-                        disabled={isUpdatingStatus}
-                        title={`Click to ${pharmacy.isActive ? 'Deactivate' : 'Activate'}`}
+                        onClick={() => isAdmin && handleToggleStatus(pharmacy)}
+                        disabled={isUpdatingStatus || !isAdmin}
+                        title={isAdmin ? `Click to ${pharmacy.isActive ? 'Deactivate' : 'Activate'}` : pharmacy.isActive ? 'Active' : 'Inactive'}
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold transition-all cursor-pointer ${
                           pharmacy.isActive
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
@@ -464,6 +465,8 @@ export const PharmaciesPage: React.FC = () => {
                           <Eye className="h-3.5 w-3.5" />
                         </button>
 
+                        {isAdmin && (
+                          <>
                         {/* Edit Pharmacy */}
                         <button
                           type="button"
@@ -499,6 +502,8 @@ export const PharmaciesPage: React.FC = () => {
                         >
                           <Power className="h-3.5 w-3.5" />
                         </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -54,6 +54,7 @@ import {
 } from '../../components/ui/select';
 import { DeleteConfirmModal } from '../../components/common/DeleteConfirmModal';
 import { Pagination } from '../../components/common/Pagination';
+import { can } from '../../lib/permissions';
 
 export const STAFF_DESIGNATIONS = [
   'Manager',
@@ -93,7 +94,8 @@ export const LEAVE_TYPES = [
 
 export const StaffPage: React.FC = () => {
   const user = useAppSelector((state) => state.auth.user);
-  const isAdmin = user?.role === 'admin';
+  // anyone given the Staff & HR page can do its work
+  const isAdmin = can(user, 'staff');
 
   // Active Tab: 'profiles' | 'rosters' | 'payrolls' | 'leaves'
   const [activeTab, setActiveTab] = useState<'profiles' | 'rosters' | 'payrolls' | 'leaves'>('profiles');

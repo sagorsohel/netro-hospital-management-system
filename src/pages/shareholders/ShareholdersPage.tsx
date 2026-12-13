@@ -35,6 +35,7 @@ import { useAppSelector } from '../../store/hooks';
 import { Pagination } from '../../components/common/Pagination';
 import { ShareholderAccountModal } from '../../components/shareholders/ShareholderAccountModal';
 import { ShareholderDetailsModal } from '../../components/shareholders/ShareholderDetailsModal';
+import { can } from '../../lib/permissions';
 
 const PAGE_SIZE = 20;
 const COLORS = ['bg-teal-600', 'bg-blue-600', 'bg-purple-600', 'bg-amber-600', 'bg-emerald-600', 'bg-rose-500', 'bg-indigo-500'];
@@ -42,8 +43,9 @@ const selectCls = 'h-8.5 px-2.5 rounded-lg border border-slate-200 bg-white text
 
 export const ShareholdersPage: React.FC = () => {
   const navigate = useNavigate();
-  const role = useAppSelector((s) => s.auth.user?.role);
-  const isAdmin = role === 'admin' || role === 'super_admin';
+  const me = useAppSelector((s) => s.auth.user);
+  // anyone given the Shareholder Panel can manage it
+  const isAdmin = can(me, 'shareholders');
 
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');

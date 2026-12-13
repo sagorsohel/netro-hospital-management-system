@@ -44,10 +44,12 @@ import {
 } from '../../components/ui/select';
 import { DeleteConfirmModal } from '../../components/common/DeleteConfirmModal';
 import { Pagination } from '../../components/common/Pagination';
+import { can } from '../../lib/permissions';
 
 export const ExpensesPage: React.FC = () => {
   const user = useAppSelector((state) => state.auth.user);
-  const isAdmin = user?.role === 'admin';
+  // anyone given the Expenses page can do its work (shareholders only look)
+  const isAdmin = user?.role !== 'shareholder' && can(user, 'expenses');
   const isShareholder = user?.role === 'shareholder';
 
   // Filters & Pagination State

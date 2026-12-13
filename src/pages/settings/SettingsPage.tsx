@@ -16,7 +16,7 @@ import { TestsTab } from './tabs/TestsTab';
 import { GeneralTab } from './tabs/GeneralTab';
 import { BillingTab } from './tabs/BillingTab';
 import { SecurityTab } from './tabs/SecurityTab';
-import { UsersRBACTab } from './tabs/UsersRBACTab';
+import { Link } from 'react-router-dom';
 import { SMSGatewayTab } from './tabs/SMSGatewayTab';
 
 type SettingsTab =
@@ -164,7 +164,15 @@ export const SettingsPage: React.FC = () => {
         {activeTab === 'tests' && <TestsTab />}
         {activeTab === 'general' && <GeneralTab />}
         {activeTab === 'billing' && <BillingTab />}
-        {activeTab === 'users' && <UsersRBACTab />}
+        {activeTab === 'users' && (
+          <div className="bg-white rounded-3xl p-8 border border-slate-100 text-center">
+            <h2 className="text-lg font-black text-dark">Users & Permissions has its own page now</h2>
+            <p className="text-xs text-slate-500 mt-1">Make logins with a phone number and password, and choose which pages each person can use.</p>
+            <Link to="/users" className="inline-flex mt-4 h-10 px-5 items-center rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-hover">
+              Open Users & Permissions
+            </Link>
+          </div>
+        )}
         {activeTab === 'sms' && <SMSGatewayTab />}
         {activeTab === 'security' && <SecurityTab />}
       </div>

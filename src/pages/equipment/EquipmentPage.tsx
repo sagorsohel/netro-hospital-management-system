@@ -54,6 +54,7 @@ import {
 } from '../../components/ui/select';
 import { DeleteConfirmModal } from '../../components/common/DeleteConfirmModal';
 import { Pagination } from '../../components/common/Pagination';
+import { can } from '../../lib/permissions';
 
 export const EQUIPMENT_CATEGORIES = [
   'Diagnostic Imaging',
@@ -73,7 +74,8 @@ export const EQUIPMENT_STATUSES = [
 
 export const EquipmentPage: React.FC = () => {
   const user = useAppSelector((state) => state.auth.user);
-  const isAdmin = user?.role === 'admin';
+  // anyone given the Equipment page can do its work (shareholders only look)
+  const isAdmin = user?.role !== 'shareholder' && can(user, 'equipment');
   const isShareholder = user?.role === 'shareholder';
 
   // Active Tab: 'inventory' | 'maintenance'

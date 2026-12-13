@@ -35,10 +35,12 @@ import {
 } from '../../components/ui/select';
 import { DeleteConfirmModal } from '../../components/common/DeleteConfirmModal';
 import { Pagination } from '../../components/common/Pagination';
+import { can } from '../../lib/permissions';
 
 export const DoctorsPage: React.FC = () => {
   const user = useAppSelector((state) => state.auth.user);
-  const isAdmin = user?.role === 'admin';
+  // anyone given the Doctors page can do its work
+  const isAdmin = can(user, 'doctors');
 
   const [page, setPage] = useState(1);
   const [limit] = useState(8);

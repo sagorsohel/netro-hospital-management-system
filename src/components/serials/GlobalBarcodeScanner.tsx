@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScanBarcode, X } from 'lucide-react';
-import { findSerialByBarcode, type DoctorSerial } from '../../store/api/serialApi';
+import { useLazyGetSerialByTokenQuery, type DoctorSerial } from '../../store/api/serialApi';
 import { DoctorSerialSlipModal } from './DoctorSerialSlipModal';
 
 /**
@@ -17,6 +17,7 @@ export const GlobalBarcodeScanner: React.FC = () => {
   const lastKeyAt = useRef(0);
   const [serial, setSerial] = useState<DoctorSerial | null>(null);
   const [notFound, setNotFound] = useState<string | null>(null);
+  const [lookupToken] = useLazyGetSerialByTokenQuery();
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -29,13 +30,13 @@ export const GlobalBarcodeScanner: React.FC = () => {
         buffer.current = '';
         if (code.length >= MIN_LENGTH && /^SRL-/i.test(code) && gap <= MAX_KEY_GAP_MS * 4) {
           e.preventDefault(); // don't submit whatever form is focused
-          const found = findSerialByBarcode(code);
-          if (found) {
-            setNotFound(null);
-            setSerial(found);
-          } else {
-            setNotFound(code);
-          }
+          lookupToken(code)
+            .unwrap()
+            .then((found) => {
+              setNotFound(null);
+              setSerial(found);
+            })
+            .catch(() => setNotFound(code));
         }
         return;
       }
@@ -46,7 +47,7 @@ export const GlobalBarcodeScanner: React.FC = () => {
 
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, []);
+  }, [lookupToken]);
 
   useEffect(() => {
     if (!notFound) return;

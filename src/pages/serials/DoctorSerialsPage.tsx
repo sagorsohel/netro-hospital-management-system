@@ -38,13 +38,13 @@ import {
   SelectValue,
 } from '../../components/ui/select';
 import { useGetDoctorsQuery, type Doctor } from '../../store/api/doctorApi';
-import { useGetPatientsQuery } from '../../store/api/patientApi';
+import { usePatientSearch } from '../../hooks/usePatientSearch';
 import {
   useGetDoctorSerialsQuery,
   useCreateDoctorSerialMutation,
   useUpdateDoctorSerialStatusMutation,
   useDeleteDoctorSerialMutation,
-  findSerialByBarcode,
+  useLazyGetSerialByTokenQuery,
   type DoctorSerial,
 } from '../../store/api/serialApi';
 import { DoctorSerialSlipModal } from '../../components/serials/DoctorSerialSlipModal';
@@ -74,6 +74,7 @@ export const DoctorSerialsPage: React.FC = () => {
   const [patientGender, setPatientGender] = useState('Male');
   const [patientAddress, setPatientAddress] = useState('');
   const [patientSearchTerm, setPatientSearchTerm] = useState('');
+  const { data: patientsData, isLoading: patientsLoading } = usePatientSearch(patientSearchTerm, prefillPatientId);
   const [isPatientDropdownOpen, setIsPatientDropdownOpen] = useState(false);
   const patientSearchRef = useRef<HTMLDivElement>(null);
 
@@ -97,7 +98,6 @@ export const DoctorSerialsPage: React.FC = () => {
 
   // API Queries & Mutations
   const { data: doctorsData, isLoading: doctorsLoading } = useGetDoctorsQuery({ limit: 100 });
-  const { data: patientsData, isLoading: patientsLoading } = useGetPatientsQuery({ limit: 100 });
   const { data: serialsData, isLoading: serialsLoading } = useGetDoctorSerialsQuery({
     date: appointmentDate,
   });
@@ -105,6 +105,7 @@ export const DoctorSerialsPage: React.FC = () => {
   const [createSerial, { isLoading: isSubmitting }] = useCreateDoctorSerialMutation();
   const [updateStatus] = useUpdateDoctorSerialStatusMutation();
   const [deleteSerial] = useDeleteDoctorSerialMutation();
+  const [lookupToken] = useLazyGetSerialByTokenQuery();
 
   const doctorsList: Doctor[] = doctorsData?.data || [];
   const patientsList = patientsData?.data || [];
@@ -920,12 +921,16 @@ export const DoctorSerialsPage: React.FC = () => {
                   // Typed/scanned token + Enter opens the slip, even for another date
                   // (a fast hardware scan is already handled by the global scanner)
                   if (e.key !== 'Enter' || e.defaultPrevented) return;
-                  const found = findSerialByBarcode(querySearch);
-                  if (found) {
-                    e.preventDefault();
-                    setSelectedSlipSerial(found);
-                    setIsSlipOpen(true);
-                  }
+                  const code = querySearch.trim();
+                  if (!/^SRL-/i.test(code)) return;
+                  e.preventDefault();
+                  lookupToken(code)
+                    .unwrap()
+                    .then((found) => {
+                      setSelectedSlipSerial(found);
+                      setIsSlipOpen(true);
+                    })
+                    .catch(() => {});
                 }}
                 className="w-full h-10 pl-9 pr-8 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-medium focus:bg-white focus:border-primary focus:outline-hidden"
               />

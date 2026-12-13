@@ -45,7 +45,7 @@ import {
 import { useGetRoomsQuery, type HospitalRoom } from '../../store/api/roomApi';
 import { useGetDoctorsQuery } from '../../store/api/doctorApi';
 import { useGetOperationsQuery } from '../../store/api/operationApi';
-import { useGetPatientsQuery } from '../../store/api/patientApi';
+import { usePatientSearch } from '../../hooks/usePatientSearch';
 import {
   useCreateAdmissionMutation,
   useGetAdmissionsQuery,
@@ -78,7 +78,6 @@ export const NewAdmissionPOSPage: React.FC = () => {
   const { data: roomsData, isLoading: roomsLoading } = useGetRoomsQuery({ limit: 100 });
   const { data: doctorsData, isLoading: doctorsLoading } = useGetDoctorsQuery({ limit: 50 });
   const { data: operationsData, isLoading: operationsLoading } = useGetOperationsQuery({ limit: 50 });
-  const { data: patientsData, isLoading: patientsLoading } = useGetPatientsQuery({ limit: 100 });
   const { data: activeAdmissionsData } = useGetAdmissionsQuery({ status: 'Admitted', limit: 100 });
 
   const [createAdmission, { isLoading: isSubmitting }] = useCreateAdmissionMutation();
@@ -156,6 +155,7 @@ export const NewAdmissionPOSPage: React.FC = () => {
 
   // Patient search state for phone number / name live search
   const [patientSearchTerm, setPatientSearchTerm] = useState('');
+  const { data: patientsData, isLoading: patientsLoading } = usePatientSearch(patientSearchTerm, prefillPatientId);
   const [isPatientDropdownOpen, setIsPatientDropdownOpen] = useState(false);
   const patientSearchContainerRef = useRef<HTMLDivElement>(null);
 

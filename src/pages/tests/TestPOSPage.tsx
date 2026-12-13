@@ -41,7 +41,7 @@ import {
 } from '../../components/ui/select';
 import { useGetTestsQuery, type DiagnosticTest } from '../../store/api/testApi';
 import { useGetDoctorsQuery } from '../../store/api/doctorApi';
-import { useGetPatientsQuery } from '../../store/api/patientApi';
+import { usePatientSearch } from '../../hooks/usePatientSearch';
 import {
   useCreateDiagnosticInvoiceMutation,
   type DiagnosticInvoice,
@@ -53,11 +53,12 @@ export const TestPOSPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const prefillPatientId = searchParams.get('patientId');
+  const [patientSearchTerm, setPatientSearchTerm] = useState('');
+  const { data: patientsData, isLoading: patientsLoading } = usePatientSearch(patientSearchTerm, prefillPatientId);
 
   // Queries
   const { data: testsData, isLoading: testsLoading } = useGetTestsQuery({ limit: 100 });
   const { data: doctorsData, isLoading: doctorsLoading } = useGetDoctorsQuery({ limit: 50 });
-  const { data: patientsData, isLoading: patientsLoading } = useGetPatientsQuery({ limit: 100 });
 
   const [createInvoice, { isLoading: isSubmitting }] = useCreateDiagnosticInvoiceMutation();
 
@@ -152,7 +153,6 @@ export const TestPOSPage: React.FC = () => {
   }, [prefillPatientId, patientsData]);
 
   // Patient search state for phone number / name live search
-  const [patientSearchTerm, setPatientSearchTerm] = useState('');
   const [isPatientDropdownOpen, setIsPatientDropdownOpen] = useState(false);
   const patientSearchContainerRef = useRef<HTMLDivElement>(null);
 

@@ -20,6 +20,8 @@ import {
   AlertCircle,
   Filter,
   Crown,
+  Bike,
+  History,
 } from 'lucide-react';
 import { useAppSelector } from '../../store/hooks';
 import {
@@ -35,6 +37,8 @@ import { PharmacyDetailsModal } from './components/PharmacyDetailsModal';
 import { ResetOwnerPasswordModal } from './components/ResetOwnerPasswordModal';
 import { PharmacyStaffModal } from './components/PharmacyStaffModal';
 import { Pagination } from '../../components/common/Pagination';
+import { DeliverySettingsModal } from './components/DeliverySettingsModal';
+import { ConfirmHistoryModal } from './components/ConfirmHistoryModal';
 
 export const PharmaciesPage: React.FC = () => {
   const user = useAppSelector((state) => state.auth.user);
@@ -74,6 +78,9 @@ export const PharmaciesPage: React.FC = () => {
   const mainBranch = firstPage?.data?.[0]?.isMainBranch ? firstPage.data[0] : null;
   const [setMainBranch, { isLoading: isSettingMain }] = useSetMainBranchMutation();
   const [mainAsk, setMainAsk] = useState<{ pharmacy: Pharmacy; mode: 'make' | 'remove' } | null>(null);
+  // app home delivery: per-km charge + who confirmed orders (main branch)
+  const [deliveryOpen, setDeliveryOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const askMainBranch = (pharmacy: Pharmacy) => {
     setActionError(null);
@@ -251,9 +258,27 @@ export const PharmaciesPage: React.FC = () => {
           </div>
         </div>
         {mainBranch && (
-          <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
-            <MapPin className="h-3.5 w-3.5 text-slate-400" />
-            <span className="truncate max-w-xs">{mainBranch.address}</span>
+          <div className="flex flex-col sm:items-end gap-2">
+            <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 text-slate-400" />
+              <span className="truncate max-w-xs">{mainBranch.address}</span>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setDeliveryOpen(true)}
+                className="h-8 px-3 rounded-xl text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-100 hover:bg-sky-100 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Bike className="h-3.5 w-3.5" /> Delivery charge (per km)
+              </button>
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(true)}
+                className="h-8 px-3 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100 hover:bg-emerald-100 flex items-center gap-1.5 cursor-pointer"
+              >
+                <History className="h-3.5 w-3.5" /> Order confirm history
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -537,6 +562,20 @@ export const PharmaciesPage: React.FC = () => {
         isLoading={isSettingMain}
         onConfirm={confirmMainBranch}
         onClose={() => setMainAsk(null)}
+      />
+
+      <DeliverySettingsModal
+        isOpen={deliveryOpen}
+        onClose={() => setDeliveryOpen(false)}
+        pharmacyId={mainBranch?.id || null}
+        pharmacyName={mainBranch?.name}
+      />
+
+      <ConfirmHistoryModal
+        isOpen={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        pharmacyId={mainBranch?.id || null}
+        pharmacyName={mainBranch?.name}
       />
 
       <CreatePharmacyModal

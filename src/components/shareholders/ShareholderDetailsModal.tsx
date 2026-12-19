@@ -13,9 +13,9 @@ import {
 } from '../../store/api/shareholderApi';
 
 const HOSPITAL = {
-  name: 'NETRO GENERAL HOSPITAL',
-  address: 'Dhanmondi, Dhaka',
-  phone: 'Hotline: 10655, 01711-002233',
+  name: 'NETRO ADHUNIK EYE HOSPITAL',
+  address: 'House 42, Road 11, Banani, Dhaka-1213, Bangladesh',
+  phone: 'Hotline: +880 9610-000999',
 };
 
 const esc = (v: unknown) =>

@@ -169,7 +169,7 @@ export const ExpenseFormPage: React.FC = () => {
     }
   }, [isEditing, expenseData]);
 
-  // Handle Bill Copy upload to Cloudinary with instant preview
+  // Handle Bill Copy upload with instant preview
   const handleBillUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -682,7 +682,7 @@ export const ExpenseFormPage: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-400">
-                    Click the thumbnail or &apos;View Receipt&apos; to inspect full resolution. Image is synced to Cloudinary CDN.
+                    Click the thumbnail or &apos;View Receipt&apos; to inspect full resolution. The image is kept on the hospital file storage.
                   </p>
                   <div className="flex items-center gap-2 pt-1 justify-center sm:justify-start flex-wrap">
                     <Button

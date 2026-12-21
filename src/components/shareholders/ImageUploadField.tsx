@@ -18,7 +18,7 @@ const SIZE: Record<NonNullable<Props['shape']>, string> = {
   avatar: 'h-20 w-16',
 };
 
-/** Click-to-upload image box (Cloudinary via /upload/image). Max 5 MB. */
+/** Click-to-upload image box (file storage via /upload/image). Max 5 MB. */
 export const ImageUploadField: React.FC<Props> = ({ label, value, onChange, shape = 'portrait', optional, hint }) => {
   const [upload, { isLoading }] = useUploadShareholderPhotoMutation();
   const [error, setError] = useState('');

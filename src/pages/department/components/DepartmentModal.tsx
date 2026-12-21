@@ -114,7 +114,7 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
     if (!file) return;
 
     setError('');
-    setUploadNotice('Uploading icon to Cloudinary...');
+    setUploadNotice('Uploading icon...');
 
     try {
       const formData = new FormData();
@@ -124,7 +124,7 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
       const response = await uploadImage(formData).unwrap();
       if (response.success && response.url) {
         setIconImageUrl(response.url);
-        setUploadNotice('✅ Icon image uploaded to Cloudinary successfully!');
+        setUploadNotice('✅ Icon image uploaded successfully!');
       } else {
         throw new Error(response.message || 'Upload failed');
       }
@@ -132,7 +132,7 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
       const msg =
         err?.data?.message ||
         err?.message ||
-        'Cloudinary upload failed. Check your .env Cloudinary configuration.';
+        'Upload failed. Check the file storage settings in the backend .env.';
       setError(msg);
       setUploadNotice('');
     }
@@ -197,7 +197,7 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
             <p className="text-xs text-slate-400 mt-0.5">
               {isEditing
                 ? 'Update clinical specialization, doctor leads, and icon.'
-                : 'Configure department profile, Cloudinary icon, and location.'}
+                : 'Configure department profile, icon, and location.'}
             </p>
           </div>
           <button
@@ -343,7 +343,7 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
           <div className="space-y-3 border-t border-slate-100 pt-3">
             <div className="flex items-center justify-between">
               <Label htmlFor="dept-icon-upload">
-                Department Icon / Image (Cloudinary)
+                Department Icon / Image
               </Label>
               <span className="text-[10px] text-slate-400 font-normal">
                 Upload image/icon or choose preset
@@ -379,7 +379,7 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
                     <span>
                       {isUploading
                         ? 'Uploading...'
-                        : 'Upload Icon / Image to Cloudinary'}
+                        : 'Upload Icon / Image'}
                     </span>
                     <input
                       id="dept-icon-upload"
@@ -406,7 +406,7 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
                   type="url"
                   value={iconImageUrl}
                   onChange={(e) => setIconImageUrl(e.target.value)}
-                  placeholder="Or paste direct Cloudinary icon/image URL..."
+                  placeholder="Or paste a direct icon/image URL..."
                   className="h-8 text-xs"
                 />
               </div>

@@ -139,7 +139,7 @@ export const DoctorFormPage: React.FC = () => {
     }
   };
 
-  // Handle image upload to Cloudinary
+  // Handle image upload (backend file storage)
   const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -661,7 +661,7 @@ export const DoctorFormPage: React.FC = () => {
             {/* Upload Controls */}
             <div className="space-y-2 flex-1">
               <label className="inline-block px-4 py-2 rounded-xl border border-slate-200 hover:border-primary/40 bg-slate-50 hover:bg-emerald-50/50 text-slate-700 hover:text-primary text-xs font-semibold cursor-pointer transition-all">
-                <span>{isUploading ? 'Uploading to Cloudinary...' : 'Upload Doctor Photograph'}</span>
+                <span>{isUploading ? 'Uploading...' : 'Upload Doctor Photograph'}</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -671,7 +671,7 @@ export const DoctorFormPage: React.FC = () => {
                 />
               </label>
               <p className="text-[11px] text-slate-400">
-                JPEG, PNG or WebP format up to 5MB. Hosted securely on Cloudinary CDN.
+                JPEG, PNG or WebP format up to 5MB. Stored on the hospital file storage.
               </p>
               {uploadNotice && (
                 <p className="text-xs text-emerald-600 font-semibold">{uploadNotice}</p>

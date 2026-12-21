@@ -22,6 +22,7 @@ import {
   Stethoscope,
   Clock,
   Sparkles,
+  StickyNote,
   ShieldCheck,
   Wallet,
   DollarSign,
@@ -140,6 +141,7 @@ export const NewAdmissionPOSPage: React.FC = () => {
   // POS Financials
   const [discountType, setDiscountType] = useState<'amount' | 'percent'>('amount');
   const [discountVal, setDiscountVal] = useState<number>(0);
+  const [discountNote, setDiscountNote] = useState('');
   const [advancePayment, setAdvancePayment] = useState<number | string>('');
   const [paymentMethod, setPaymentMethod] = useState('Cash');
 
@@ -299,6 +301,7 @@ export const NewAdmissionPOSPage: React.FC = () => {
 
     setDiscountType('amount');
     setDiscountVal(0);
+    setDiscountNote('');
     setAdvancePayment('');
     setPaymentMethod('Cash');
   };
@@ -891,6 +894,7 @@ export const NewAdmissionPOSPage: React.FC = () => {
         extraChargesTotal: extraChargesTotalNum,
         subtotal: grossSubtotal,
         discountAmount: totalDiscount,
+        discountNote: totalDiscount > 0 && discountNote.trim() ? discountNote.trim() : undefined,
         grandTotal,
         advancePayment: paidVal,
         dueAmount,
@@ -1729,6 +1733,22 @@ export const NewAdmissionPOSPage: React.FC = () => {
                   </button>
                 </div>
               </div>
+              {(totalDiscount > 0 || discountVal > 0) && (
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-medium text-amber-700 shrink-0">Note for dis:</span>
+                  <div className="relative flex-1">
+                    <StickyNote className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-amber-500 pointer-events-none" />
+                    <input
+                      type="text"
+                      maxLength={300}
+                      value={discountNote}
+                      onChange={(e) => setDiscountNote(e.target.value)}
+                      placeholder="Why the discount? (e.g. doctor's request)"
+                      className="w-full h-8 pl-8 pr-2 rounded-lg border border-amber-200 bg-amber-50/40 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-amber-400"
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-medium text-slate-600 shrink-0">Pay Via:</span>

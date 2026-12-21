@@ -33,6 +33,7 @@ export interface DiagnosticInvoice {
   testsCount: number;
   subtotal: string | number;
   discountAmount: string | number;
+  discountNote?: string | null;
   grandTotal: string | number;
   paidAmount: string | number;
   dueAmount: string | number;
@@ -101,6 +102,7 @@ export interface CreateDiagnosticInvoicePayload {
   items: DiagnosticInvoiceItem[];
   subtotal?: number;
   discountAmount?: number;
+  discountNote?: string;
   grandTotal?: number;
   paidAmount?: number;
   dueAmount?: number;

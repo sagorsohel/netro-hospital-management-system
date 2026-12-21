@@ -40,6 +40,7 @@ export interface InpatientAdmission {
   extraChargesTotal: string | number;
   subtotal: string | number;
   discountAmount: string | number;
+  discountNote?: string | null;
   grandTotal: string | number;
   advancePayment: string | number;
   dueAmount: string | number;
@@ -125,6 +126,7 @@ export interface CreateAdmissionPayload {
   extraChargesTotal?: number;
   subtotal?: number;
   discountAmount?: number;
+  discountNote?: string;
   grandTotal?: number;
   advancePayment?: number;
   dueAmount?: number;

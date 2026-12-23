@@ -14,9 +14,13 @@ import {
   CheckCircle2,
   Sparkles,
   Crown,
+  Crosshair,
+  Loader2,
 } from 'lucide-react';
 import { useCreatePharmacyMutation, useGetPharmaciesQuery } from '../../../store/api/pharmacyApi';
 import { MainBranchConfirmModal } from './MainBranchConfirmModal';
+import { LocationPickerMap } from './LocationPickerMap';
+import { ImageUploadField } from '../../../components/shareholders/ImageUploadField';
 import { Label } from '../../../components/ui/label';
 import { Input } from '../../../components/ui/input';
 
@@ -39,6 +43,10 @@ export const CreatePharmacyModal: React.FC<CreatePharmacyModalProps> = ({
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [licenseNo, setLicenseNo] = useState('');
+  const [logoUrl, setLogoUrl] = useState('');
+  const [lat, setLat] = useState('');
+  const [lng, setLng] = useState('');
+  const [locating, setLocating] = useState(false);
 
   // Initial owner details
   const [ownerName, setOwnerName] = useState('');
@@ -80,6 +88,28 @@ export const CreatePharmacyModal: React.FC<CreatePharmacyModalProps> = ({
     await save();
   };
 
+  const point =
+    lat.trim() !== '' && lng.trim() !== '' && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))
+      ? { lat: Number(lat), lng: Number(lng) }
+      : null;
+
+  const useMyLocation = () => {
+    if (!navigator.geolocation) return setErrorMessage('This browser cannot read the location.');
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setLat(pos.coords.latitude.toFixed(7));
+        setLng(pos.coords.longitude.toFixed(7));
+      },
+      () => {
+        setLocating(false);
+        setErrorMessage('Location permission was denied. Click on the map instead.');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
   const save = async () => {
     try {
       const response = await createPharmacy({
@@ -88,6 +118,9 @@ export const CreatePharmacyModal: React.FC<CreatePharmacyModalProps> = ({
         phone: phone.trim(),
         email: email.trim() || undefined,
         licenseNo: licenseNo.trim(),
+        logoUrl: logoUrl.trim() || undefined,
+        latitude: point ? point.lat : undefined,
+        longitude: point ? point.lng : undefined,
         isMainBranch,
         owner: {
           name: ownerName.trim(),
@@ -118,6 +151,10 @@ export const CreatePharmacyModal: React.FC<CreatePharmacyModalProps> = ({
     setPhone('');
     setEmail('');
     setLicenseNo('');
+    setLogoUrl('');
+    setLat('');
+    setLng('');
+    setLocating(false);
     setOwnerName('');
     setOwnerPhone('');
     setOwnerEmail('');
@@ -180,18 +217,28 @@ export const CreatePharmacyModal: React.FC<CreatePharmacyModalProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="sm:col-span-2 space-y-1.5">
-                <Label className="text-xs font-bold text-slate-700">
-                  Pharmacy Name <span className="text-rose-500">*</span>
-                </Label>
-                <div className="relative">
-                  <Input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Netro Care Pharmacy - Dhanmondi Branch"
-                    className="h-9.5 text-xs pl-3"
-                    required
-                  />
+              <div className="sm:col-span-2 flex flex-col sm:flex-row gap-4 items-start">
+                <ImageUploadField
+                  label="Pharmacy Logo"
+                  value={logoUrl}
+                  onChange={setLogoUrl}
+                  shape="avatar"
+                  optional
+                  hint="Square PNG/JPG"
+                />
+                <div className="flex-1 w-full space-y-1.5">
+                  <Label className="text-xs font-bold text-slate-700">
+                    Pharmacy Name <span className="text-rose-500">*</span>
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="e.g. Netro Care Pharmacy - Dhanmondi Branch"
+                      className="h-9.5 text-xs pl-3"
+                      required
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -254,6 +301,44 @@ export const CreatePharmacyModal: React.FC<CreatePharmacyModalProps> = ({
                     placeholder="e.g. House 12, Road 4, Dhanmondi, Dhaka"
                     className="h-9.5 text-xs pl-9"
                     required
+                  />
+                </div>
+              </div>
+
+              <div className="sm:col-span-2 space-y-2 pt-1">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-emerald-600" /> Pin Location on Map <span className="font-normal text-slate-400">(optional, used for per-km delivery)</span>
+                  </Label>
+                  <button
+                    type="button"
+                    onClick={useMyLocation}
+                    disabled={locating}
+                    className="h-7 px-2.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-dark inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                  >
+                    {locating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Crosshair className="h-3 w-3" />} Use my location
+                  </button>
+                </div>
+                <LocationPickerMap
+                  value={point}
+                  height={210}
+                  onChange={(p) => {
+                    setLat(p.lat.toFixed(7));
+                    setLng(p.lng.toFixed(7));
+                  }}
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <Input
+                    value={lat}
+                    onChange={(e) => setLat(e.target.value)}
+                    placeholder="Latitude e.g. 23.7808"
+                    className="h-8.5 text-xs font-mono"
+                  />
+                  <Input
+                    value={lng}
+                    onChange={(e) => setLng(e.target.value)}
+                    placeholder="Longitude e.g. 90.4135"
+                    className="h-8.5 text-xs font-mono"
                   />
                 </div>
               </div>

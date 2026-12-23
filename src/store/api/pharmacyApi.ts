@@ -35,6 +35,9 @@ export interface Pharmacy {
   phone: string;
   email?: string | null;
   licenseNo: string;
+  logoUrl?: string | null;
+  latitude?: string | number | null;
+  longitude?: string | number | null;
   isActive: boolean;
   /** only one pharmacy is the main branch */
   isMainBranch?: boolean;
@@ -52,6 +55,9 @@ export interface CreatePharmacyPayload {
   phone: string;
   email?: string;
   licenseNo: string;
+  logoUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   /** make this the main branch (the current main branch stops being main) */
   isMainBranch?: boolean;
   owner: {
@@ -68,6 +74,9 @@ export interface UpdatePharmacyPayload {
   phone?: string;
   email?: string | null;
   licenseNo?: string;
+  logoUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface ResetOwnerPasswordPayload {

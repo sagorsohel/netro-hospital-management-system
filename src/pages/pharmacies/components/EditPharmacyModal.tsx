@@ -8,6 +8,8 @@ import {
   FileBadge,
   AlertCircle,
   CheckCircle2,
+  Crosshair,
+  Loader2,
 } from 'lucide-react';
 import {
   useUpdatePharmacyMutation,
@@ -15,6 +17,8 @@ import {
 } from '../../../store/api/pharmacyApi';
 import { Label } from '../../../components/ui/label';
 import { Input } from '../../../components/ui/input';
+import { LocationPickerMap } from './LocationPickerMap';
+import { ImageUploadField } from '../../../components/shareholders/ImageUploadField';
 
 interface EditPharmacyModalProps {
   isOpen: boolean;
@@ -36,6 +40,10 @@ export const EditPharmacyModal: React.FC<EditPharmacyModalProps> = ({
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [licenseNo, setLicenseNo] = useState('');
+  const [logoUrl, setLogoUrl] = useState('');
+  const [lat, setLat] = useState('');
+  const [lng, setLng] = useState('');
+  const [locating, setLocating] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -45,11 +53,36 @@ export const EditPharmacyModal: React.FC<EditPharmacyModalProps> = ({
       setPhone(pharmacy.phone || '');
       setEmail(pharmacy.email || '');
       setLicenseNo(pharmacy.licenseNo || '');
+      setLogoUrl(pharmacy.logoUrl || '');
+      setLat(pharmacy.latitude !== null && pharmacy.latitude !== undefined ? String(pharmacy.latitude) : '');
+      setLng(pharmacy.longitude !== null && pharmacy.longitude !== undefined ? String(pharmacy.longitude) : '');
       setErrorMessage(null);
     }
   }, [pharmacy]);
 
   if (!isOpen || !pharmacy) return null;
+
+  const point =
+    lat.trim() !== '' && lng.trim() !== '' && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))
+      ? { lat: Number(lat), lng: Number(lng) }
+      : null;
+
+  const useMyLocation = () => {
+    if (!navigator.geolocation) return setErrorMessage('This browser cannot read the location.');
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setLat(pos.coords.latitude.toFixed(7));
+        setLng(pos.coords.longitude.toFixed(7));
+      },
+      () => {
+        setLocating(false);
+        setErrorMessage('Location permission was denied. Click on the map instead.');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,6 +102,9 @@ export const EditPharmacyModal: React.FC<EditPharmacyModalProps> = ({
           phone: phone.trim(),
           email: email.trim() || null,
           licenseNo: licenseNo.trim(),
+          logoUrl: logoUrl.trim() || null,
+          latitude: point ? point.lat : null,
+          longitude: point ? point.lng : null,
         },
       }).unwrap();
 
@@ -121,16 +157,26 @@ export const EditPharmacyModal: React.FC<EditPharmacyModalProps> = ({
             </div>
           )}
 
-          <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-slate-700">
-              Pharmacy Name <span className="text-rose-500">*</span>
-            </Label>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="h-9.5 text-xs"
-              required
+          <div className="flex flex-col sm:flex-row gap-4 items-start">
+            <ImageUploadField
+              label="Pharmacy Logo"
+              value={logoUrl}
+              onChange={setLogoUrl}
+              shape="avatar"
+              optional
+              hint="Square PNG/JPG"
             />
+            <div className="flex-1 w-full space-y-1.5">
+              <Label className="text-xs font-bold text-slate-700">
+                Pharmacy Name <span className="text-rose-500">*</span>
+              </Label>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="h-9.5 text-xs"
+                required
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -189,6 +235,44 @@ export const EditPharmacyModal: React.FC<EditPharmacyModalProps> = ({
                 onChange={(e) => setAddress(e.target.value)}
                 className="h-9.5 text-xs pl-9"
                 required
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-1">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <Label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 text-emerald-600" /> Pin Location on Map <span className="font-normal text-slate-400">(optional)</span>
+              </Label>
+              <button
+                type="button"
+                onClick={useMyLocation}
+                disabled={locating}
+                className="h-7 px-2.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-dark inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+              >
+                {locating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Crosshair className="h-3 w-3" />} Use my location
+              </button>
+            </div>
+            <LocationPickerMap
+              value={point}
+              height={200}
+              onChange={(p) => {
+                setLat(p.lat.toFixed(7));
+                setLng(p.lng.toFixed(7));
+              }}
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                value={lat}
+                onChange={(e) => setLat(e.target.value)}
+                placeholder="Latitude e.g. 23.7808"
+                className="h-8.5 text-xs font-mono"
+              />
+              <Input
+                value={lng}
+                onChange={(e) => setLng(e.target.value)}
+                placeholder="Longitude e.g. 90.4135"
+                className="h-8.5 text-xs font-mono"
               />
             </div>
           </div>

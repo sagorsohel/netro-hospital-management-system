@@ -52,9 +52,17 @@ export const PharmacyDetailsModal: React.FC<PharmacyDetailsModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100 bg-gradient-to-r from-emerald-50/50 via-white to-slate-50">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center ring-1 ring-emerald-500/20">
-              <Store className="h-5 w-5" />
-            </div>
+            {pharmacy?.logoUrl ? (
+              <img
+                src={pharmacy.logoUrl}
+                alt={pharmacy.name}
+                className="h-11 w-11 rounded-2xl object-cover border border-slate-200 bg-white shrink-0"
+              />
+            ) : (
+              <div className="h-10 w-10 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center ring-1 ring-emerald-500/20 shrink-0">
+                <Store className="h-5 w-5" />
+              </div>
+            )}
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-black text-dark">

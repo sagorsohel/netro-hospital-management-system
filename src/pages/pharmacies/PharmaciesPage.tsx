@@ -383,18 +383,33 @@ export const PharmaciesPage: React.FC = () => {
 
                     {/* Pharmacy & License */}
                     <td className="py-3.5 px-4">
-                      <div className="font-bold text-dark text-xs flex items-center gap-1.5 flex-wrap">
-                        <span>{pharmacy.name}</span>
-                        {pharmacy.isMainBranch && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[9.5px] font-black uppercase tracking-wider">
-                            <Crown className="h-3 w-3" />
-                            Main Branch
-                          </span>
+                      <div className="flex items-center gap-2.5">
+                        {pharmacy.logoUrl ? (
+                          <img
+                            src={pharmacy.logoUrl}
+                            alt={pharmacy.name}
+                            className="h-9 w-9 rounded-xl object-cover border border-slate-200 bg-white shrink-0"
+                          />
+                        ) : (
+                          <div className="h-9 w-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center border border-emerald-200/70 shrink-0">
+                            <Store className="h-4 w-4" />
+                          </div>
                         )}
-                      </div>
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono mt-0.5">
-                        <FileBadge className="h-3.5 w-3.5 text-slate-400" />
-                        <span>{pharmacy.licenseNo}</span>
+                        <div className="min-w-0">
+                          <div className="font-bold text-dark text-xs flex items-center gap-1.5 flex-wrap">
+                            <span>{pharmacy.name}</span>
+                            {pharmacy.isMainBranch && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[9.5px] font-black uppercase tracking-wider">
+                                <Crown className="h-3 w-3" />
+                                Main Branch
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono mt-0.5">
+                            <FileBadge className="h-3.5 w-3.5 text-slate-400" />
+                            <span>{pharmacy.licenseNo}</span>
+                          </div>
+                        </div>
                       </div>
                     </td>
 

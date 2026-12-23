@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Store,
   Plus,
@@ -22,6 +23,7 @@ import {
   Crown,
   Bike,
   History,
+  Coins,
 } from 'lucide-react';
 import { useAppSelector } from '../../store/hooks';
 import {
@@ -263,7 +265,13 @@ export const PharmaciesPage: React.FC = () => {
               <MapPin className="h-3.5 w-3.5 text-slate-400" />
               <span className="truncate max-w-xs">{mainBranch.address}</span>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/membership"
+                className="h-8 px-3 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Coins className="h-3.5 w-3.5" /> Membership &amp; Points
+              </Link>
               <button
                 type="button"
                 onClick={() => setDeliveryOpen(true)}

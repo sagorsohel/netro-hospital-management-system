@@ -59,6 +59,7 @@ export const baseApi = createApi({
     'Admissions',
     'DiagnosticInvoices',
     'Pharmacies',
+    'Membership',
     'Shareholders',
     'SharePlans',
     'Users',

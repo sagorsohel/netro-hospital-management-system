@@ -28,6 +28,7 @@ import { homePathFor, isPathAllowed } from './lib/roleAccess';
 import { UsersPermissionsPage } from './pages/users/UsersPermissionsPage';
 import { NoAccessPage } from './pages/users/NoAccessPage';
 import { PharmaciesPage } from './pages/pharmacies/PharmaciesPage';
+import { MembershipPage } from './pages/membership/MembershipPage';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
@@ -73,6 +74,7 @@ export const App: React.FC = () => {
           <Route path="/shareholders/new" element={<ShareholderFormPage />} />
           <Route path="/shareholders/edit/:id" element={<ShareholderFormPage />} />
           <Route path="/pharmacies" element={<PharmaciesPage />} />
+          <Route path="/membership" element={<MembershipPage />} />
           <Route path="/departments" element={<DepartmentPage />} />
           <Route path="/doctors" element={<DoctorsPage />} />
           <Route path="/doctors/new" element={<DoctorFormPage />} />

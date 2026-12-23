@@ -21,6 +21,11 @@ export const ShareholderAccountModal: React.FC<Props> = ({ shareholder, mode, on
   const [createAccount, { isLoading: isCreating }] = useCreateShareholderAccountMutation();
   const [resetPassword, { isLoading: isResetting }] = useResetShareholderPasswordMutation();
 
+  const [phone, setPhone] = useState(
+    mode === 'create'
+      ? shareholder.phone || ''
+      : (shareholder.account as { phone?: string } | null)?.phone || shareholder.phone || ''
+  );
   const [email, setEmail] = useState(mode === 'create' ? shareholder.email || '' : shareholder.account?.email || '');
   const [password, setPassword] = useState(generatePassword());
   const [show, setShow] = useState(true);
@@ -33,10 +38,18 @@ export const ShareholderAccountModal: React.FC<Props> = ({ shareholder, mode, on
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (mode === 'create' && !phone.trim() && !email.trim()) {
+      return setError('Phone number (or email) is required.');
+    }
     if (password.length < 6) return setError('Password must be at least 6 characters.');
     try {
       if (mode === 'create') {
-        await createAccount({ id: shareholder.id, email: email.trim(), password }).unwrap();
+        await createAccount({
+          id: shareholder.id,
+          phone: phone.trim() || undefined,
+          email: email.trim() || undefined,
+          password,
+        }).unwrap();
       } else {
         await resetPassword({ id: shareholder.id, newPassword: password }).unwrap();
       }
@@ -48,9 +61,11 @@ export const ShareholderAccountModal: React.FC<Props> = ({ shareholder, mode, on
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(
-        `Netro Hospital — Shareholder Login\nEmail: ${email.trim()}\nPassword: ${password}`
-      );
+      const lines = ['Netro Hospital — Shareholder Login'];
+      if (phone.trim()) lines.push(`Phone: ${phone.trim()}`);
+      if (email.trim()) lines.push(`Email: ${email.trim()}`);
+      lines.push(`Password: ${password}`);
+      await navigator.clipboard.writeText(lines.join('\n'));
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -83,10 +98,18 @@ export const ShareholderAccountModal: React.FC<Props> = ({ shareholder, mode, on
               {mode === 'create' ? 'Login created.' : 'Password has been reset.'} Give these details to the shareholder:
             </div>
             <div className="rounded-xl bg-slate-900 text-slate-100 p-4 font-mono text-[13px] space-y-1">
-              <div>
-                <span className="text-slate-400">Email: </span>
-                {email.trim()}
-              </div>
+              {phone.trim() && (
+                <div>
+                  <span className="text-slate-400">Phone: </span>
+                  {phone.trim()}
+                </div>
+              )}
+              {email.trim() && (
+                <div>
+                  <span className="text-slate-400">Email: </span>
+                  {email.trim()}
+                </div>
+              )}
               <div>
                 <span className="text-slate-400">Password: </span>
                 {password}
@@ -107,15 +130,26 @@ export const ShareholderAccountModal: React.FC<Props> = ({ shareholder, mode, on
         ) : (
           <form onSubmit={submit} className="p-5 space-y-3.5 text-xs">
             <label className="block space-y-1">
-              <span className="text-[11px] font-semibold text-slate-600">Login email</span>
+              <span className="text-[11px] font-semibold text-slate-600">Login phone number</span>
+              <input
+                type="tel"
+                required={mode === 'create' && !email.trim()}
+                className={`${inputCls} font-mono ${mode === 'reset' ? 'bg-slate-50 text-slate-500' : ''}`}
+                value={phone}
+                readOnly={mode === 'reset'}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="01XXXXXXXXX"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-semibold text-slate-600">Login email (optional)</span>
               <input
                 type="email"
-                required
                 className={`${inputCls} ${mode === 'reset' ? 'bg-slate-50 text-slate-500' : ''}`}
                 value={email}
                 readOnly={mode === 'reset'}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="shareholder@email.com"
+                placeholder="shareholder@email.com (optional)"
               />
             </label>
             <label className="block space-y-1">

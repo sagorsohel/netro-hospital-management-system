@@ -404,7 +404,11 @@ export const ShareholderFormPage: React.FC = () => {
     const pct = form.ownershipPercentage === '' ? 0 : Number(form.ownershipPercentage);
     if (Number.isNaN(pct) || pct < 0 || pct > 100) e.ownershipPercentage = 'Ownership share must be between 0 and 100%.';
     if (!isEditing && createLogin) {
-      if (!/^\S+@\S+\.\S+$/.test(loginEmail.trim())) e.loginEmail = 'Enter a valid login email, or turn off "Create login".';
+      if (!form.phone.trim() && !/^\S+@\S+\.\S+$/.test(loginEmail.trim())) {
+        e.loginEmail = 'Enter a phone number above or a valid login email.';
+      } else if (loginEmail.trim() && !/^\S+@\S+\.\S+$/.test(loginEmail.trim())) {
+        e.loginEmail = 'Enter a valid email address or leave it blank.';
+      }
       if (loginPassword.length < 6) e.loginPassword = 'Password must be at least 6 characters.';
     }
     return e;
@@ -418,7 +422,11 @@ export const ShareholderFormPage: React.FC = () => {
 
   const copyPassword = async () => {
     try {
-      await navigator.clipboard.writeText(`Email: ${loginEmail}\nPassword: ${loginPassword}`);
+      const lines = [];
+      if (form.phone.trim()) lines.push(`Phone: ${form.phone.trim()}`);
+      if (loginEmail.trim()) lines.push(`Email: ${loginEmail.trim()}`);
+      lines.push(`Password: ${loginPassword}`);
+      await navigator.clipboard.writeText(lines.join('\n'));
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -472,10 +480,15 @@ export const ShareholderFormPage: React.FC = () => {
       } else {
         await createShareholder({
           ...payload,
-          ...(createLogin && { loginEmail: loginEmail.trim(), loginPassword }),
+          ...(createLogin && {
+            ...(loginEmail.trim() ? { loginEmail: loginEmail.trim() } : {}),
+            loginPassword,
+          }),
         }).unwrap();
         if (createLogin) {
-          alert(`Shareholder saved.\n\nLogin details — give these to ${form.name}:\nEmail: ${loginEmail.trim()}\nPassword: ${loginPassword}`);
+          alert(
+            `Shareholder saved.\n\nLogin details — give these to ${form.name}:\nPhone: ${form.phone.trim()}${loginEmail.trim() ? `\nEmail: ${loginEmail.trim()}` : ''}\nPassword: ${loginPassword}`
+          );
         }
       }
       navigate('/shareholders');
@@ -997,7 +1010,16 @@ export const ShareholderFormPage: React.FC = () => {
                   </label>
                   {createLogin && (
                     <>
-                      <Field label="Login email" required error={errors.loginEmail}>
+                      <Field label="Login phone number" hint="Shareholder logs in with this phone number and password">
+                        <input
+                          className={`${inputCls} font-mono bg-slate-50 text-slate-700`}
+                          type="tel"
+                          readOnly
+                          value={form.phone}
+                          placeholder="Enter phone number in Step 1"
+                        />
+                      </Field>
+                      <Field label="Login email (optional)" error={errors.loginEmail}>
                         <input
                           className={inputCls}
                           type="email"
@@ -1006,7 +1028,7 @@ export const ShareholderFormPage: React.FC = () => {
                             setLoginEmailTouched(true);
                             setLoginEmail(e.target.value);
                           }}
-                          placeholder="shareholder@email.com"
+                          placeholder="shareholder@email.com (optional)"
                         />
                       </Field>
                       <Field label="Password" required error={errors.loginPassword} hint="Min 6 characters. Give it to the shareholder.">

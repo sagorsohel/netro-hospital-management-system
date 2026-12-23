@@ -22,6 +22,7 @@ import {
   Ticket,
   FileText,
   KeyRound,
+  BadgePercent,
 } from 'lucide-react';
 import { userPermissions, type HospitalPermission } from '../../lib/permissions';
 
@@ -32,7 +33,7 @@ export const HospitalSidebar: React.FC = () => {
   const user = useAppSelector((state) => state.auth.user);
   const currentRole = (user?.role || 'admin').toLowerCase();
 
-  const allNavItems: { id: string; path: string; label: string; icon: React.ElementType; perm?: HospitalPermission; shareholderOnly?: boolean; shareholderToo?: boolean }[] = [
+  const allNavItems: { id: string; path: string; label: string; icon: React.ElementType; perm?: HospitalPermission; shareholderOnly?: boolean; shareholderToo?: boolean; adminOnly?: boolean }[] = [
     // Shareholder portal only
     { id: 'my-shares', path: '/my-shares', label: 'My Shares', icon: Ticket, shareholderOnly: true },
     { id: 'dashboard', path: '/dashboard', label: 'Dashboard', icon: LayoutGrid, perm: 'dashboard' },
@@ -44,6 +45,7 @@ export const HospitalSidebar: React.FC = () => {
     { id: 'lab-workstation', path: '/tests/lab-workstation', label: 'Lab Workstation', icon: Barcode, perm: 'lab_workstation' },
     { id: 'test-invoices', path: '/tests/invoices', label: 'Diagnostic Invoices', icon: ClipboardList, perm: 'test_invoices' },
     { id: 'pharmacies', path: '/pharmacies', label: 'Pharmacies', icon: Store, perm: 'pharmacies' },
+    { id: 'membership', path: '/membership', label: 'Membership & Points', icon: BadgePercent, perm: 'pharmacies', adminOnly: true },
     { id: 'shareholders', path: '/shareholders', label: 'Shareholder Panel', icon: PieChart, perm: 'shareholders' },
     { id: 'departments', path: '/departments', label: 'Departments', icon: Building2, perm: 'departments' },
     { id: 'doctors', path: '/doctors', label: 'Doctors', icon: Stethoscope, perm: 'doctors' },
@@ -60,6 +62,7 @@ export const HospitalSidebar: React.FC = () => {
   const navItems = allNavItems.filter((item) => {
     if (isShareholder) return Boolean(item.shareholderOnly || item.shareholderToo);
     if (item.shareholderOnly) return false;
+    if (item.adminOnly && !['admin', 'super_admin'].includes(currentRole)) return false;
     return !item.perm || mine.includes(item.perm);
   });
 

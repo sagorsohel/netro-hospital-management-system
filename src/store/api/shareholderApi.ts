@@ -264,7 +264,7 @@ export const shareholderApi = baseApi.injectEndpoints({
     // ---- Login account (admin) ----
     createShareholderAccount: builder.mutation<
       Msg & { data: ShareholderAccount },
-      { id: string; email: string; password: string }
+      { id: string; phone?: string; email?: string; password: string }
     >({
       query: ({ id, ...body }) => ({ url: `/shareholders/${id}/account`, method: 'POST', body }),
       invalidatesTags: (_r, _e, { id }) => ['Shareholders', { type: 'Shareholders', id }],
@@ -272,7 +272,7 @@ export const shareholderApi = baseApi.injectEndpoints({
 
     updateShareholderAccount: builder.mutation<
       Msg & { data: ShareholderAccount },
-      { id: string; email?: string; isActive?: boolean }
+      { id: string; phone?: string; email?: string; isActive?: boolean }
     >({
       query: ({ id, ...body }) => ({ url: `/shareholders/${id}/account`, method: 'PUT', body }),
       invalidatesTags: (_r, _e, { id }) => ['Shareholders', { type: 'Shareholders', id }],

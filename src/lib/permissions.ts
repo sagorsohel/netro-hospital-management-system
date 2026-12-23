@@ -43,7 +43,7 @@ export const HOSPITAL_PAGES: HospitalPage[] = [
   { key: 'test_invoices', label: 'Diagnostic Invoices', desc: 'All test bills', paths: ['/tests/invoices'], group: 'Lab & tests' },
   { key: 'expenses', label: 'Expenses', desc: 'Add and see hospital expenses', paths: ['/expenses'], group: 'Money' },
   { key: 'shareholders', label: 'Shareholder Panel', desc: 'Shareholders, plans and payouts', paths: ['/shareholders'], group: 'Money' },
-  { key: 'pharmacies', label: 'Pharmacies', desc: 'See pharmacies and manage their staff (add/edit pharmacy: super admin only)', paths: ['/pharmacies'], group: 'Management' },
+  { key: 'pharmacies', label: 'Pharmacies', desc: 'See pharmacies and manage their staff (add/edit pharmacy: super admin only)', paths: ['/pharmacies', '/membership'], group: 'Management' },
   { key: 'departments', label: 'Departments', desc: 'Hospital departments', paths: ['/departments'], group: 'Management' },
   { key: 'doctors', label: 'Doctors', desc: 'Doctor list and schedules', paths: ['/doctors'], group: 'Management' },
   { key: 'staff', label: 'Staff & HR', desc: 'Staff, salary and attendance', paths: ['/staff'], group: 'Management' },

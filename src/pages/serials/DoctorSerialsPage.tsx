@@ -47,7 +47,7 @@ import {
   useLazyGetSerialByTokenQuery,
   type DoctorSerial,
 } from '../../store/api/serialApi';
-import { DoctorSerialSlipModal } from '../../components/serials/DoctorSerialSlipModal';
+import { DoctorSerialSlipModal, printDoctorSerialSlip } from '../../components/serials/DoctorSerialSlipModal';
 
 export const DoctorSerialsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -294,7 +294,8 @@ export const DoctorSerialsPage: React.FC = () => {
       if (res.success && res.data) {
         setRecentSuccessSerial(res.data);
         setSelectedSlipSerial(res.data);
-        setIsSlipOpen(true);
+        // Print directly from hidden iframe (same as Pharmacy POS)
+        printDoctorSerialSlip(res.data);
 
         // Reset patient intake if in new mode
         if (intakeMode === 'new') {
@@ -356,15 +357,23 @@ export const DoctorSerialsPage: React.FC = () => {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => {
-                setSelectedSlipSerial(recentSuccessSerial);
-                setIsSlipOpen(true);
-              }}
+              onClick={() => printDoctorSerialSlip(recentSuccessSerial)}
               type="button"
               className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary text-white font-semibold hover:bg-primary-hover shadow-xs cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" />
               <span>Print Token Slip</span>
+            </button>
+            <button
+              onClick={() => {
+                setSelectedSlipSerial(recentSuccessSerial);
+                setIsSlipOpen(true);
+              }}
+              type="button"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span>View Slip</span>
             </button>
             <button
               onClick={() => setRecentSuccessSerial(null)}
@@ -1182,10 +1191,7 @@ export const DoctorSerialsPage: React.FC = () => {
                           )}
                           <button
                             type="button"
-                            onClick={() => {
-                              setSelectedSlipSerial(s);
-                              setIsSlipOpen(true);
-                            }}
+                            onClick={() => printDoctorSerialSlip(s)}
                             className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-primary hover:bg-slate-100 transition cursor-pointer"
                             title="Print token slip"
                           >

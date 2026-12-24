@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Printer,
   X,
@@ -6,6 +6,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import type { InpatientAdmission } from '../../store/api/admissionApi';
+import { printAdmissionReceipt80mm } from '../../lib/printHospitalSlips';
 
 interface AdmissionSlipModalProps {
   isOpen: boolean;
@@ -14,6 +15,10 @@ interface AdmissionSlipModalProps {
   autoPrint?: boolean;
 }
 
+export const printAdmissionSlip = (admission: InpatientAdmission) => {
+  printAdmissionReceipt80mm(admission);
+};
+
 export const AdmissionSlipModal: React.FC<AdmissionSlipModalProps> = ({
   isOpen,
   onClose,
@@ -21,13 +26,16 @@ export const AdmissionSlipModal: React.FC<AdmissionSlipModalProps> = ({
   autoPrint = false,
 }) => {
   const printAreaRef = useRef<HTMLDivElement>(null);
+  const printedKeyRef = useRef<string | null>(null);
 
-  React.useEffect(() => {
-    if (isOpen && admission && autoPrint) {
-      const timer = setTimeout(() => {
-        handlePrint();
-      }, 350);
-      return () => clearTimeout(timer);
+  useEffect(() => {
+    if (!isOpen || !admission) {
+      printedKeyRef.current = null;
+      return;
+    }
+    if (autoPrint && printedKeyRef.current !== admission.admissionNo) {
+      printedKeyRef.current = admission.admissionNo;
+      printAdmissionSlip(admission);
     }
   }, [isOpen, admission, autoPrint]);
 
@@ -36,480 +44,7 @@ export const AdmissionSlipModal: React.FC<AdmissionSlipModalProps> = ({
   const extraCharges = Array.isArray(admission.extraCharges) ? admission.extraCharges : [];
 
   const handlePrint = () => {
-    if (!admission) return;
-
-    // Create an isolated hidden iframe for 100% reliable, pristine A4 printing
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    iframe.style.visibility = 'hidden';
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentWindow?.document;
-    if (!doc) return;
-
-    const formattedDate = new Date(admission.admissionDate).toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-
-    const grandTotalNum = parseFloat(String(admission.grandTotal || 0));
-    const advanceNum = parseFloat(String(admission.advancePayment || 0));
-    const dueNum = parseFloat(String(admission.dueAmount || 0));
-    const discountNum = parseFloat(String(admission.discountAmount || 0));
-    const subtotalNum = parseFloat(String(admission.subtotal || 0));
-    const admFeeNum = parseFloat(String(admission.admissionFee || 0));
-    const roomChargeNum = parseFloat(String(admission.roomCharge || admission.perDayCharge || 0));
-    const opChargeNum = parseFloat(String(admission.operationCharge || 0));
-
-    const extraRowsHtml = extraCharges
-      .map(
-        (c, idx) => `
-        <tr style="${idx % 2 === 1 ? 'background-color: #f8fafc;' : 'background-color: #ffffff;'}">
-          <td style="padding: 7px 12px; font-weight: 500; color: #334155; border-bottom: 1px solid #f1f5f9;">
-            Extra: ${c.key}
-          </td>
-          <td style="padding: 7px 12px; text-align: center; color: #64748b; border-bottom: 1px solid #f1f5f9;">
-            ${c.unit || 'Service'}
-          </td>
-          <td style="padding: 7px 12px; text-align: right; font-weight: 700; color: #0f172a; border-bottom: 1px solid #f1f5f9;">
-            ৳${parseFloat(String(c.value)).toFixed(2)}
-          </td>
-        </tr>`
-      )
-      .join('');
-
-    const procedureHtml =
-      admission.operationName || admission.diagnosis
-        ? `
-        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; font-size: 11.5px;">
-          ${
-            admission.operationName
-              ? `<div style="display: flex; justify-content: space-between; font-weight: 700; color: #78350f;">
-                   <span>Surgical Procedure:</span>
-                   <span>${admission.operationName}</span>
-                 </div>`
-              : ''
-          }
-          ${
-            admission.diagnosis
-              ? `<div style="margin-top: 3px; color: #334155;">
-                   <strong style="color: #0f172a;">Provisional Diagnosis:</strong> ${admission.diagnosis}
-                 </div>`
-              : ''
-          }
-        </div>`
-        : '';
-
-    doc.open();
-    doc.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Admission Slip - ${admission.admissionNo}</title>
-          <meta charset="utf-8" />
-          <style>
-            @page {
-              size: A4 portrait;
-              margin: 8mm 12mm 8mm 12mm;
-            }
-            * {
-              box-sizing: border-box;
-              margin: 0;
-              padding: 0;
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
-            }
-            body {
-              font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-              color: #0f172a;
-              background: #ffffff;
-              padding: 0;
-              font-size: 11.5px;
-              line-height: 1.35;
-            }
-            .header {
-              display: flex;
-              justify-content: space-between;
-              align-items: flex-start;
-              padding-bottom: 10px;
-              border-bottom: 2px solid #e2e8f0;
-              margin-bottom: 12px;
-            }
-            .brand {
-              display: flex;
-              align-items: center;
-              gap: 12px;
-            }
-            .brand-logo {
-              width: 48px;
-              height: 48px;
-              border-radius: 50%;
-              object-fit: cover;
-              border: 1px solid #e2e8f0;
-            }
-            .hospital-title {
-              font-size: 18px;
-              font-weight: 900;
-              color: #0f172a;
-              letter-spacing: -0.02em;
-              line-height: 1.1;
-            }
-            .hospital-subtitle {
-              font-size: 9.5px;
-              font-weight: 700;
-              color: #008A3D;
-              letter-spacing: 0.05em;
-              margin-top: 2px;
-            }
-            .address-info {
-              font-size: 10.5px;
-              color: #64748b;
-              margin-top: 3px;
-              line-height: 1.3;
-            }
-            .voucher-badge {
-              text-align: right;
-            }
-            .badge-no {
-              background: #0f172a;
-              color: #ffffff;
-              font-family: monospace;
-              font-size: 12px;
-              font-weight: 700;
-              padding: 3px 8px;
-              border-radius: 5px;
-              display: inline-block;
-              margin-bottom: 3px;
-            }
-            .badge-status {
-              display: inline-block;
-              background: #dcfce7;
-              color: #166534;
-              font-size: 9.5px;
-              font-weight: 800;
-              padding: 2px 8px;
-              border-radius: 9999px;
-              text-transform: uppercase;
-              margin-top: 3px;
-            }
-            .grid-info {
-              display: grid;
-              grid-template-columns: 1fr 1fr;
-              gap: 14px;
-              background: #f8fafc;
-              border: 1px solid #e2e8f0;
-              border-radius: 10px;
-              padding: 10px 12px;
-              margin-bottom: 12px;
-              font-size: 11px;
-            }
-            .info-col {
-              display: flex;
-              flex-direction: column;
-              gap: 5px;
-            }
-            .info-col:first-child {
-              border-right: 1px solid #e2e8f0;
-              padding-right: 12px;
-            }
-            .info-row {
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-            }
-            .info-label {
-              color: #64748b;
-              font-weight: 500;
-            }
-            .info-val {
-              font-weight: 700;
-              color: #0f172a;
-            }
-            .info-val.patient-id {
-              color: #008A3D;
-              font-family: monospace;
-              font-weight: 800;
-            }
-            .bed-badge {
-              background: #008A3D;
-              color: #ffffff;
-              font-size: 10px;
-              font-weight: 800;
-              padding: 2px 7px;
-              border-radius: 4px;
-            }
-            .table-container {
-              border: 1px solid #cbd5e1;
-              border-radius: 8px;
-              overflow: hidden;
-              margin-bottom: 12px;
-            }
-            table {
-              width: 100%;
-              border-collapse: collapse;
-              font-size: 11px;
-            }
-            th {
-              background: #008A3D !important;
-              color: #ffffff !important;
-              font-weight: 800;
-              text-transform: uppercase;
-              font-size: 10px;
-              letter-spacing: 0.05em;
-              padding: 7px 12px;
-              text-align: left;
-            }
-            td {
-              padding: 6px 12px;
-              border-bottom: 1px solid #f1f5f9;
-            }
-            .ledger-summary {
-              background: #f8fafc;
-              padding: 9px 12px;
-              border-top: 1px solid #e2e8f0;
-              font-size: 11px;
-              display: flex;
-              flex-direction: column;
-              gap: 4px;
-            }
-            .ledger-row {
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-              color: #475569;
-            }
-            .grand-total-row {
-              border-top: 1px solid #cbd5e1;
-              padding-top: 5px;
-              margin-top: 2px;
-              font-size: 13px;
-              font-weight: 900;
-              color: #0f172a;
-            }
-            .grand-total-val {
-              color: #008A3D;
-              font-size: 15px;
-              font-weight: 900;
-            }
-            .due-row {
-              border-top: 1px solid #cbd5e1;
-              padding-top: 4px;
-              font-weight: 800;
-            }
-            .due-val {
-              color: #e11d48;
-              font-weight: 900;
-            }
-            .paid-val {
-              color: #166534;
-              font-weight: 800;
-            }
-            .signatures {
-              display: grid;
-              grid-template-columns: 1fr 1fr;
-              gap: 40px;
-              margin-top: 22px;
-              padding-top: 14px;
-              border-top: 1px solid #cbd5e1;
-              text-align: center;
-              font-size: 10.5px;
-            }
-            .signature-line {
-              width: 140px;
-              margin: 0 auto 3px auto;
-              border-bottom: 1px solid #64748b;
-            }
-            .signature-title {
-              font-weight: 700;
-              color: #334155;
-            }
-            .signature-sub {
-              font-size: 9px;
-              color: #94a3b8;
-            }
-            .disclaimer {
-              font-size: 8.5px;
-              color: #94a3b8;
-              text-align: center;
-              margin-top: 10px;
-            }
-          </style>
-        </head>
-        <body>
-          <!-- Brand Header -->
-          <div class="header">
-            <div>
-              <div class="brand">
-                <img src="/logo.png" alt="Netro Adhunik Eye Hospital" class="brand-logo" />
-                <div>
-                  <h1 class="hospital-title">Netro Adhunik Eye Hospital</h1>
-                  <p class="hospital-subtitle">INPATIENT DEPARTMENT (IPD) ADMISSION & BILLING VOUCHER</p>
-                </div>
-              </div>
-              <p class="address-info">House 42, Road 11, Banani, Dhaka-1213, Bangladesh</p>
-              <p class="address-info">Emergency Hotline: +880 9610-000999 | IPD Desk: Ext. 402</p>
-            </div>
-            <div class="voucher-badge">
-              <div class="badge-no">${admission.admissionNo}</div>
-              <p style="font-size: 10px; color: #64748b;">Date: ${formattedDate}</p>
-              <div><span class="badge-status">✓ ${admission.status.toUpperCase()}</span></div>
-            </div>
-          </div>
-
-          <!-- Patient & Bed Grid -->
-          <div class="grid-info">
-            <div class="info-col">
-              <div class="info-row">
-                <span class="info-label">Patient ID:</span>
-                <span class="info-val patient-id">${admission.patientUniqueId || 'N/A'}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Patient Name:</span>
-                <span class="info-val">${admission.patientName}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Age / Gender:</span>
-                <span class="info-val">${admission.patientAge ? `${admission.patientAge} Yrs` : 'N/A'} / ${admission.patientGender || 'N/A'}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Contact Phone:</span>
-                <span class="info-val">${admission.patientPhone || 'N/A'}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Guardian:</span>
-                <span class="info-val">${admission.guardianName ? `${admission.guardianName} (${admission.guardianRelation || 'Relation'})` : 'N/A'}</span>
-              </div>
-            </div>
-
-            <div class="info-col" style="padding-left: 12px;">
-              <div class="info-row">
-                <span class="info-label">Assigned Bed:</span>
-                <span class="bed-badge">${admission.bedNumber || 'Bed 1'}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Room & Ward:</span>
-                <span class="info-val">Room ${admission.roomNumber || 'N/A'} (${admission.roomName || 'IPD Cabin'})</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Per-Day Rate:</span>
-                <span class="info-val">৳${parseFloat(String(admission.perDayCharge || 0)).toLocaleString()} / day</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Attending Doctor:</span>
-                <span class="info-val">${admission.doctorName || 'Dr. On Duty'}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Department:</span>
-                <span class="info-val">${admission.department || 'General Medicine'}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Procedure & Diagnosis -->
-          ${procedureHtml}
-
-          <!-- Charges Table -->
-          <div class="table-container">
-            <table>
-              <thead>
-                <tr>
-                  <th>Charge Description</th>
-                  <th style="text-align: center;">Unit / Rate</th>
-                  <th style="text-align: right;">Amount (BDT)</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style="background-color: #ffffff;">
-                  <td style="font-weight: 600; color: #1e293b;">Inpatient Admission & Registration Fee</td>
-                  <td style="text-align: center; color: #64748b;">One-time</td>
-                  <td style="text-align: right; font-weight: 700; color: #0f172a;">৳${admFeeNum.toFixed(2)}</td>
-                </tr>
-                <tr style="background-color: #f8fafc;">
-                  <td style="font-weight: 600; color: #1e293b;">Room / Cabin Charge (Day 1)</td>
-                  <td style="text-align: center; color: #64748b;">1 Day</td>
-                  <td style="text-align: right; font-weight: 700; color: #0f172a;">৳${roomChargeNum.toFixed(2)}</td>
-                </tr>
-                ${
-                  opChargeNum > 0
-                    ? `<tr style="background-color: #ffffff;">
-                         <td style="font-weight: 600; color: #1e293b;">Surgical / Procedure Fee (${admission.operationName})</td>
-                         <td style="text-align: center; color: #64748b;">Procedure</td>
-                         <td style="text-align: right; font-weight: 700; color: #0f172a;">৳${opChargeNum.toFixed(2)}</td>
-                       </tr>`
-                    : ''
-                }
-                ${extraRowsHtml}
-              </tbody>
-            </table>
-
-            <!-- Ledger Totals -->
-            <div class="ledger-summary">
-              <div class="ledger-row">
-                <span>Subtotal Gross Amount:</span>
-                <span style="font-weight: 700; color: #1e293b;">৳${subtotalNum.toLocaleString()}</span>
-              </div>
-              ${
-                discountNum > 0
-                  ? `<div class="ledger-row" style="color: #008A3D; font-weight: 600;">
-                       <span>Special Hospital Discount:</span>
-                       <span>-৳${discountNum.toLocaleString()}</span>
-                     </div>`
-                  : ''
-              }
-              <div class="ledger-row grand-total-row">
-                <span>Grand Total:</span>
-                <span class="grand-total-val">৳${grandTotalNum.toLocaleString()}</span>
-              </div>
-              <div class="ledger-row" style="padding-top: 3px;">
-                <span>Advance Deposit Paid (${admission.paymentMethod || 'Cash'}):</span>
-                <span class="paid-val">৳${advanceNum.toLocaleString()}</span>
-              </div>
-              <div class="ledger-row due-row">
-                <span>Outstanding Balance Due:</span>
-                <span class="${dueNum > 0 ? 'due-val' : 'paid-val'}">৳${dueNum.toLocaleString()}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Signatures -->
-          <div class="signatures">
-            <div>
-              <div class="signature-line"></div>
-              <p class="signature-title">Billing Officer / Cashier</p>
-              <p class="signature-sub">Netro Adhunik Eye Hospital IPD</p>
-            </div>
-            <div>
-              <div class="signature-line"></div>
-              <p class="signature-title">Patient / Guardian Signature</p>
-              <p class="signature-sub">Acknowledged & Accepted</p>
-            </div>
-          </div>
-
-          <!-- Disclaimer -->
-          <p class="disclaimer">
-            This is a computer-generated inpatient billing slip. Retain this slip for all subsequent medical investigations, consultations, and discharge settlements.
-          </p>
-        </body>
-      </html>
-    `);
-    doc.close();
-
-    // Trigger print once document is ready
-    setTimeout(() => {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-      setTimeout(() => {
-        if (document.body.contains(iframe)) {
-          document.body.removeChild(iframe);
-        }
-      }, 1000);
-    }, 250);
+    printAdmissionSlip(admission);
   };
 
   return (
@@ -535,7 +70,7 @@ export const AdmissionSlipModal: React.FC<AdmissionSlipModalProps> = ({
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition shadow-sm cursor-pointer"
             >
               <Printer className="h-4 w-4" />
-              <span>Print A4 Slip</span>
+              <span>Print Slip (80mm)</span>
             </button>
             <button
               onClick={onClose}

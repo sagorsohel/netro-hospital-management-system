@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Printer,
   X,
@@ -8,459 +8,45 @@ import {
   FlaskConical,
 } from 'lucide-react';
 import type { DiagnosticInvoice } from '../../store/api/diagnosticInvoiceApi';
+import { printDiagnosticReceipt80mm } from '../../lib/printHospitalSlips';
 
 interface DiagnosticSlipModalProps {
   isOpen: boolean;
   onClose: () => void;
   invoice: DiagnosticInvoice | null;
+  autoPrint?: boolean;
 }
+
+export const printDiagnosticSlip = (invoice: DiagnosticInvoice) => {
+  printDiagnosticReceipt80mm(invoice);
+};
 
 export const DiagnosticSlipModal: React.FC<DiagnosticSlipModalProps> = ({
   isOpen,
   onClose,
   invoice,
+  autoPrint = false,
 }) => {
   const printAreaRef = useRef<HTMLDivElement>(null);
+  const printedKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !invoice) {
+      printedKeyRef.current = null;
+      return;
+    }
+    if (autoPrint && printedKeyRef.current !== invoice.invoiceNo) {
+      printedKeyRef.current = invoice.invoiceNo;
+      printDiagnosticSlip(invoice);
+    }
+  }, [isOpen, invoice, autoPrint]);
 
   if (!isOpen || !invoice) return null;
 
   const items = Array.isArray(invoice.items) ? invoice.items : [];
 
   const handlePrint = () => {
-    if (!invoice) return;
-
-    // Create an isolated hidden iframe for 100% reliable, pristine A4 printing
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    iframe.style.visibility = 'hidden';
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentWindow?.document;
-    if (!doc) return;
-
-    const formattedDate = new Date(invoice.createdAt).toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-
-    const grandTotalNum = parseFloat(String(invoice.grandTotal || 0));
-    const paidNum = parseFloat(String(invoice.paidAmount || 0));
-    const dueNum = parseFloat(String(invoice.dueAmount || 0));
-    const discountNum = parseFloat(String(invoice.discountAmount || 0));
-    const subtotalNum = parseFloat(String(invoice.subtotal || 0));
-
-    const itemRowsHtml = items
-      .map((t, idx) => {
-        const unitPrice = parseFloat(String(t.price || 0));
-        const qty = parseInt(String(t.quantity || 1)) || 1;
-        const itemDisc = parseFloat(String(t.discountAmount || 0));
-        const itemTotal = parseFloat(String(t.finalAmount || (unitPrice * qty - itemDisc)));
-
-        return `
-        <tr style="${idx % 2 === 1 ? 'background-color: #f8fafc;' : 'background-color: #ffffff;'}">
-          <td style="padding: 7px 8px; font-weight: 700; color: #475569; border-bottom: 1px solid #f1f5f9; text-align: center;">
-            ${idx + 1}
-          </td>
-          <td style="padding: 7px 10px; font-weight: 600; color: #0f172a; border-bottom: 1px solid #f1f5f9;">
-            ${t.testName}
-            <span style="font-size: 9.5px; color: #64748b; display: block; margin-top: 1px;">
-              ${t.category || 'Pathology'}${t.roomNumber ? ` • Room: ${t.roomNumber}` : ''} • Due: ${t.deliveryDate || invoice.deliveryDate || 'Tomorrow'}
-            </span>
-          </td>
-          <td style="padding: 7px 8px; text-align: right; color: #475569; border-bottom: 1px solid #f1f5f9;">
-            ৳${unitPrice.toFixed(2)}
-          </td>
-          <td style="padding: 7px 8px; text-align: center; font-weight: 700; color: #0f172a; border-bottom: 1px solid #f1f5f9;">
-            ${qty}
-          </td>
-          <td style="padding: 7px 8px; text-align: right; color: #166534; font-weight: 600; border-bottom: 1px solid #f1f5f9;">
-            ${itemDisc > 0 ? `-৳${itemDisc.toFixed(2)}` : '—'}
-          </td>
-          <td style="padding: 7px 10px; text-align: right; font-weight: 700; color: #0f172a; border-bottom: 1px solid #f1f5f9;">
-            ৳${itemTotal.toFixed(2)}
-          </td>
-        </tr>`;
-      })
-      .join('');
-
-    doc.open();
-    doc.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Diagnostic Slip - ${invoice.invoiceNo}</title>
-          <meta charset="utf-8" />
-          <style>
-            @page {
-              size: A4 portrait;
-              margin: 8mm 12mm 8mm 12mm;
-            }
-            * {
-              box-sizing: border-box;
-              margin: 0;
-              padding: 0;
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
-            }
-            body {
-              font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-              color: #0f172a;
-              background: #ffffff;
-              padding: 0;
-              font-size: 11.5px;
-              line-height: 1.35;
-            }
-            .header {
-              display: flex;
-              justify-content: space-between;
-              align-items: flex-start;
-              padding-bottom: 10px;
-              border-bottom: 2px solid #e2e8f0;
-              margin-bottom: 12px;
-            }
-            .brand {
-              display: flex;
-              align-items: center;
-              gap: 12px;
-            }
-            .brand-logo {
-              width: 48px;
-              height: 48px;
-              border-radius: 50%;
-              object-fit: cover;
-              border: 1px solid #e2e8f0;
-            }
-            .hospital-title {
-              font-size: 18px;
-              font-weight: 900;
-              color: #0f172a;
-              letter-spacing: -0.02em;
-              line-height: 1.1;
-            }
-            .hospital-subtitle {
-              font-size: 9.5px;
-              font-weight: 700;
-              color: #008A3D;
-              letter-spacing: 0.05em;
-              margin-top: 2px;
-            }
-            .address-info {
-              font-size: 10.5px;
-              color: #64748b;
-              margin-top: 3px;
-              line-height: 1.3;
-            }
-            .voucher-badge {
-              text-align: right;
-            }
-            .badge-no {
-              background: #0f172a;
-              color: #ffffff;
-              font-family: monospace;
-              font-size: 12px;
-              font-weight: 700;
-              padding: 3px 8px;
-              border-radius: 5px;
-              display: inline-block;
-              margin-bottom: 3px;
-            }
-            .badge-status {
-              display: inline-block;
-              background: #dcfce7;
-              color: #166534;
-              font-size: 9.5px;
-              font-weight: 800;
-              padding: 2px 8px;
-              border-radius: 9999px;
-              text-transform: uppercase;
-              margin-top: 3px;
-            }
-            .grid-info {
-              display: grid;
-              grid-template-columns: 1fr 1fr;
-              gap: 14px;
-              background: #f8fafc;
-              border: 1px solid #e2e8f0;
-              border-radius: 10px;
-              padding: 10px 12px;
-              margin-bottom: 12px;
-              font-size: 11px;
-            }
-            .info-col {
-              display: flex;
-              flex-direction: column;
-              gap: 5px;
-            }
-            .info-col:first-child {
-              border-right: 1px solid #e2e8f0;
-              padding-right: 12px;
-            }
-            .info-row {
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-            }
-            .info-label {
-              color: #64748b;
-              font-weight: 500;
-            }
-            .info-val {
-              font-weight: 700;
-              color: #0f172a;
-            }
-            .info-val.patient-id {
-              color: #008A3D;
-              font-family: monospace;
-              font-weight: 800;
-            }
-            .table-container {
-              border: 1px solid #cbd5e1;
-              border-radius: 8px;
-              overflow: hidden;
-              margin-bottom: 12px;
-            }
-            table {
-              width: 100%;
-              border-collapse: collapse;
-              font-size: 11px;
-            }
-            th {
-              background: #008A3D !important;
-              color: #ffffff !important;
-              font-weight: 800;
-              text-transform: uppercase;
-              font-size: 10px;
-              letter-spacing: 0.05em;
-              padding: 7px 10px;
-              text-align: left;
-            }
-            td {
-              padding: 6px 10px;
-              border-bottom: 1px solid #f1f5f9;
-            }
-            .ledger-summary {
-              background: #f8fafc;
-              padding: 9px 12px;
-              border-top: 1px solid #e2e8f0;
-              font-size: 11px;
-              display: flex;
-              flex-direction: column;
-              gap: 4px;
-            }
-            .ledger-row {
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-              color: #475569;
-            }
-            .grand-total-row {
-              border-top: 1px solid #cbd5e1;
-              padding-top: 5px;
-              margin-top: 2px;
-              font-size: 13px;
-              font-weight: 900;
-              color: #0f172a;
-            }
-            .grand-total-val {
-              color: #008A3D;
-              font-size: 15px;
-              font-weight: 900;
-            }
-            .due-row {
-              border-top: 1px solid #cbd5e1;
-              padding-top: 4px;
-              font-weight: 800;
-            }
-            .due-val {
-              color: #e11d48;
-              font-weight: 900;
-            }
-            .paid-val {
-              color: #166534;
-              font-weight: 800;
-            }
-            .signatures {
-              display: grid;
-              grid-template-columns: 1fr 1fr;
-              gap: 40px;
-              margin-top: 24px;
-              padding-top: 14px;
-              border-top: 1px solid #cbd5e1;
-              text-align: center;
-              font-size: 10.5px;
-            }
-            .signature-line {
-              width: 140px;
-              margin: 0 auto 3px auto;
-              border-bottom: 1px solid #64748b;
-            }
-            .signature-title {
-              font-weight: 700;
-              color: #334155;
-            }
-            .signature-sub {
-              font-size: 9px;
-              color: #94a3b8;
-            }
-            .disclaimer {
-              font-size: 8.5px;
-              color: #94a3b8;
-              text-align: center;
-              margin-top: 10px;
-            }
-          </style>
-        </head>
-        <body>
-          <!-- Brand Header -->
-          <div class="header">
-            <div>
-              <div class="brand">
-                <img src="/logo.png" alt="Netro Adhunik Eye Hospital" class="brand-logo" />
-                <div>
-                  <h1 class="hospital-title">Netro Adhunik Eye Hospital</h1>
-                  <p class="hospital-subtitle">PATHOLOGY & DIAGNOSTIC INVESTIGATION INVOICE</p>
-                </div>
-              </div>
-              <p class="address-info">House 42, Road 11, Banani, Dhaka-1213, Bangladesh</p>
-              <p class="address-info">Diagnostics Hotline: +880 9610-000999 | Sample Lab: Ext. 302</p>
-            </div>
-            <div class="voucher-badge">
-              <div class="badge-no">${invoice.invoiceNo}</div>
-              <p style="font-size: 10px; color: #64748b;">Date: ${formattedDate}</p>
-              <div><span class="badge-status">✓ ${invoice.sampleStatus.toUpperCase()}</span></div>
-            </div>
-          </div>
-
-          <!-- Patient & Doctor Grid -->
-          <div class="grid-info">
-            <div class="info-col">
-              <div class="info-row">
-                <span class="info-label">Patient ID:</span>
-                <span class="info-val patient-id">${invoice.patientUniqueId || 'N/A'}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Patient Name:</span>
-                <span class="info-val">${invoice.patientName}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Age / Gender:</span>
-                <span class="info-val">${invoice.patientAge ? `${invoice.patientAge} Yrs` : 'N/A'} / ${invoice.patientGender || 'N/A'}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Contact Phone:</span>
-                <span class="info-val">${invoice.patientPhone || 'N/A'}</span>
-              </div>
-            </div>
-
-            <div class="info-col" style="padding-left: 12px;">
-              <div class="info-row">
-                <span class="info-label">Ref. Physician:</span>
-                <span class="info-val">${invoice.doctorName || 'Dr. Medical Officer'}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Expected Delivery:</span>
-                <span class="info-val" style="color: #008A3D;">${invoice.deliveryDate || 'Tomorrow'}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Total Tests:</span>
-                <span class="info-val">${items.length} Test(s)</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Payment Status:</span>
-                <span class="info-val" style="color: ${dueNum > 0 ? '#e11d48' : '#166534'};">${invoice.paymentStatus}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Test Items Table -->
-          <div class="table-container">
-            <table>
-              <thead>
-                <tr>
-                  <th style="width: 32px; text-align: center;">#</th>
-                  <th>Diagnostic Test Description</th>
-                  <th style="text-align: right; width: 75px;">Rate</th>
-                  <th style="text-align: center; width: 45px;">Qty</th>
-                  <th style="text-align: right; width: 65px;">Disc</th>
-                  <th style="text-align: right; width: 85px;">Total (BDT)</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${itemRowsHtml}
-              </tbody>
-            </table>
-
-            <!-- Ledger Totals -->
-            <div class="ledger-summary">
-              <div class="ledger-row">
-                <span>Subtotal Gross Amount:</span>
-                <span style="font-weight: 700; color: #1e293b;">৳${subtotalNum.toLocaleString()}</span>
-              </div>
-              ${
-                discountNum > 0
-                  ? `<div class="ledger-row" style="color: #008A3D; font-weight: 600;">
-                       <span>Special Diagnostic Discount:</span>
-                       <span>-৳${discountNum.toLocaleString()}</span>
-                     </div>${
-                       invoice.notes
-                         ? `<div style="font-size: 9.5px; color: #475569; padding: 2px 0 4px; font-style: italic;">Discount note: ${String(invoice.notes).replace(/</g, '&lt;')}</div>`
-                         : ''
-                     }`
-                  : ''
-              }
-              <div class="ledger-row grand-total-row">
-                <span>Grand Total:</span>
-                <span class="grand-total-val">৳${grandTotalNum.toLocaleString()}</span>
-              </div>
-              <div class="ledger-row" style="padding-top: 3px;">
-                <span>Paid Amount (${invoice.paymentMethod || 'Cash'}):</span>
-                <span class="paid-val">৳${paidNum.toLocaleString()}</span>
-              </div>
-              <div class="ledger-row due-row">
-                <span>Remaining Balance Due:</span>
-                <span class="${dueNum > 0 ? 'due-val' : 'paid-val'}">৳${dueNum.toLocaleString()}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Signatures -->
-          <div class="signatures">
-            <div>
-              <div class="signature-line"></div>
-              <p class="signature-title">Medical Technologist / Cashier</p>
-              <p class="signature-sub">Netro Adhunik Eye Hospital Lab</p>
-            </div>
-            <div>
-              <div class="signature-line"></div>
-              <p class="signature-title">Patient / Attendant Signature</p>
-              <p class="signature-sub">Verified & Received</p>
-            </div>
-          </div>
-
-          <!-- Disclaimer -->
-          <p class="disclaimer">
-            Please bring this receipt for collecting test reports. For emergency inquiries or report status, contact +880 9610-000999.
-          </p>
-        </body>
-      </html>
-    `);
-    doc.close();
-
-    setTimeout(() => {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-      setTimeout(() => {
-        if (document.body.contains(iframe)) {
-          document.body.removeChild(iframe);
-        }
-      }, 1000);
-    }, 250);
+    printDiagnosticSlip(invoice);
   };
 
   return (
@@ -486,7 +72,7 @@ export const DiagnosticSlipModal: React.FC<DiagnosticSlipModalProps> = ({
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition shadow-sm cursor-pointer"
             >
               <Printer className="h-4 w-4" />
-              <span>Print A4 Slip</span>
+              <span>Print Slip (80mm)</span>
             </button>
             <button
               onClick={onClose}

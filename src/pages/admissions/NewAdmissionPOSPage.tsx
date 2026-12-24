@@ -53,7 +53,7 @@ import {
   type InpatientAdmission,
   type AdmissionExtraCharge,
 } from '../../store/api/admissionApi';
-import { AdmissionSlipModal } from '../../components/admissions/AdmissionSlipModal';
+import { AdmissionSlipModal, printAdmissionSlip } from '../../components/admissions/AdmissionSlipModal';
 
 export interface AdmissionTableItem {
   id: string;
@@ -515,8 +515,8 @@ export const NewAdmissionPOSPage: React.FC = () => {
               : 'text-slate-800 font-semibold'
           }`}
         >
-          <div className="flex items-center justify-between w-full gap-2">
-            <span className={isOccupied ? 'line-through text-slate-400' : ''}>
+          <div className="flex items-center justify-between w-full gap-2 whitespace-nowrap">
+            <span className={`whitespace-nowrap ${isOccupied ? 'line-through text-slate-400' : ''}`}>
               {b}
             </span>
             {isOccupied ? (
@@ -916,7 +916,8 @@ export const NewAdmissionPOSPage: React.FC = () => {
           patientInternalId: res.data.patient.id,
           roomInfo: `Room ${selectedRoom?.roomNumber || 'N/A'} (${selectedBedNumber || 'Bed 1'})`,
         });
-        setIsSlipOpen(true);
+        // Print directly from hidden iframe (same as Pharmacy POS)
+        printAdmissionSlip(res.data.admission);
         // Automatically reset admission form for the next patient!
         resetForm();
       }
@@ -939,12 +940,20 @@ export const NewAdmissionPOSPage: React.FC = () => {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setIsSlipOpen(true)}
+              onClick={() => createdAdmission && printAdmissionSlip(createdAdmission)}
               type="button"
               className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary text-white text-xs font-medium hover:bg-primary-hover shadow-2xs cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" />
-              <span>Print A4 Slip</span>
+              <span>Print Slip (80mm)</span>
+            </button>
+            <button
+              onClick={() => setIsSlipOpen(true)}
+              type="button"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span>View Slip</span>
             </button>
             <button
               onClick={() => navigate(`/patients/${successInfo.patientInternalId}`)}
@@ -961,38 +970,73 @@ export const NewAdmissionPOSPage: React.FC = () => {
       <form onSubmit={handleSubmitOrder} className="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
         {/* ================= 1. FIXED TOP COMPACT PATIENT & INPATIENT ASSIGNMENT BAR (shrink-0) ================= */}
         {selectedPatientId ? (
-          /* Ultra Compact 1-Line Loaded Patient Pill */
-          <div className="shrink-0 bg-white rounded-xl p-2 sm:px-3 border border-emerald-200/90 bg-emerald-50/70 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => navigate('/admissions')}
-                type="button"
-                className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-primary transition font-medium cursor-pointer mr-1"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Admissions</span>
-              </button>
-              <span className="text-slate-300">|</span>
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-              <span className="font-semibold text-emerald-950">{patientName}</span>
-              <span className="font-mono font-medium text-emerald-800 flex items-center gap-1">
-                <Phone className="h-3 w-3 text-emerald-600" />
-                {patientPhone}
-              </span>
-              <span className="font-mono text-[11px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
-                {selectedPatientId}
-              </span>
-              <span className="text-slate-500">
-                • {patientGender}, {patientAge || 'N/A'} yrs • {patientBloodGroup}
-              </span>
-              {patientAddress && <span className="text-slate-500 truncate max-w-xs">• {patientAddress}</span>}
+          /* Compact 2-Row Loaded Patient & Inpatient Assignment Bar (prevents wrapping/overflow) */
+          <div className="shrink-0 rounded-xl p-2 sm:px-3 border border-emerald-200/90 bg-emerald-50/70 shadow-2xs space-y-2 text-xs">
+            {/* Row 1: Patient identity & top actions */}
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                <button
+                  onClick={() => navigate('/admissions')}
+                  type="button"
+                  className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-primary transition font-medium cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Admissions</span>
+                </button>
+                <span className="text-slate-300">|</span>
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                <span className="font-semibold text-emerald-950 whitespace-nowrap">{patientName}</span>
+                <span className="font-mono font-medium text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap">
+                  <Phone className="h-3 w-3 text-emerald-600 shrink-0" />
+                  {patientPhone}
+                </span>
+                <span
+                  title={selectedPatientId}
+                  className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 max-w-[160px] truncate whitespace-nowrap"
+                >
+                  {selectedPatientId}
+                </span>
+                <span className="text-slate-500 whitespace-nowrap">
+                  • {patientGender}, {patientAge || 'N/A'} yrs • {patientBloodGroup}
+                </span>
+                {patientAddress && (
+                  <span className="text-slate-500 truncate max-w-[180px]" title={patientAddress}>
+                    • {patientAddress}
+                  </span>
+                )}
+              </div>
 
-              {/* Room & Bed Inline Selectors */}
-              <div className="flex items-center gap-1.5 pl-2 border-l border-emerald-200">
+              <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={handleClearPatient}
+                  className="text-xs text-emerald-800 hover:text-rose-600 underline font-medium cursor-pointer"
+                >
+                  Change Patient
+                </button>
+                <span className="text-slate-300">|</span>
+                <button
+                  onClick={() => navigate('/admissions')}
+                  type="button"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:text-primary text-xs font-medium transition cursor-pointer"
+                >
+                  <Receipt className="h-3 w-3 text-slate-400" />
+                  <span>Admissions</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Row 2: Room, Bed, Doctor & Optional Surgery Selectors */}
+            <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-emerald-200/70">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <BedDouble className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
                 <Select value={selectedRoomId} onValueChange={handleRoomSelect}>
-                  <SelectTrigger className="h-6.5 w-48 bg-white border-emerald-300 text-xs font-semibold text-emerald-950">
-                    <SelectValue placeholder="-- Pick Room * --" />
+                  <SelectTrigger className="h-7.5 w-52 bg-white border-emerald-300 text-xs font-semibold text-emerald-950 whitespace-nowrap">
+                    <SelectValue placeholder="-- Pick Room * --">
+                      {selectedRoom
+                        ? `Room ${selectedRoom.roomNumber} · ৳${parseFloat(String(selectedRoom.perDayCharge || 0)).toLocaleString()}/d`
+                        : undefined}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent className="max-h-64">
                     {renderRoomSelectOptions()}
@@ -1001,8 +1045,10 @@ export const NewAdmissionPOSPage: React.FC = () => {
 
                 {selectedRoom && (
                   <Select value={selectedBedNumber} onValueChange={handleBedSelect}>
-                    <SelectTrigger className="h-6.5 w-32 bg-white border-emerald-300 text-xs font-semibold text-emerald-950">
-                      <SelectValue placeholder="Bed" />
+                    <SelectTrigger className="h-7.5 w-28 bg-white border-emerald-300 text-xs font-semibold text-emerald-950 whitespace-nowrap">
+                      <SelectValue placeholder="Bed">
+                        {selectedBedNumber || undefined}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent className="max-h-64">
                       {renderBedSelectOptions()}
@@ -1011,8 +1057,7 @@ export const NewAdmissionPOSPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Doctor Selector */}
-              <div className="flex items-center gap-1 pl-2 border-l border-emerald-200">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <Stethoscope className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
                 <Select
                   value={selectedDoctorId}
@@ -1022,8 +1067,12 @@ export const NewAdmissionPOSPage: React.FC = () => {
                     if (d) setCustomDoctorName(d.name);
                   }}
                 >
-                  <SelectTrigger className="h-6.5 w-40 bg-white border-emerald-300 text-xs font-medium text-emerald-950">
-                    <SelectValue placeholder="-- Doctor --" />
+                  <SelectTrigger className="h-7.5 w-52 bg-white border-emerald-300 text-xs font-medium text-emerald-950 whitespace-nowrap">
+                    <SelectValue placeholder="-- Doctor --">
+                      {selectedDoctorId
+                        ? doctorsData?.data?.find((d) => d.id === selectedDoctorId)?.name
+                        : undefined}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {doctorsData?.data?.map((doc) => (
@@ -1035,12 +1084,15 @@ export const NewAdmissionPOSPage: React.FC = () => {
                 </Select>
               </div>
 
-              {/* Optional Surgery Selector */}
-              <div className="flex items-center gap-1 pl-2 border-l border-emerald-200">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <Scissors className="h-3.5 w-3.5 text-amber-700 shrink-0" />
                 <Select value={selectedOperationId} onValueChange={handleOperationSelect}>
-                  <SelectTrigger className="h-6.5 w-36 bg-white border-emerald-300 text-xs font-medium text-slate-800">
-                    <SelectValue placeholder="-- Surgery (Opt) --" />
+                  <SelectTrigger className="h-7.5 w-48 bg-white border-emerald-300 text-xs font-medium text-slate-800 whitespace-nowrap">
+                    <SelectValue placeholder="-- Surgery (Opt) --">
+                      {selectedOperationId && selectedOperationId !== 'none'
+                        ? operationsData?.data?.find((op) => op.id === selectedOperationId)?.name
+                        : 'None (Medical Stay)'}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none" className="text-xs text-slate-400">
@@ -1054,25 +1106,6 @@ export const NewAdmissionPOSPage: React.FC = () => {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleClearPatient}
-                className="text-xs text-emerald-800 hover:text-rose-600 underline font-medium cursor-pointer"
-              >
-                Change Patient
-              </button>
-              <span className="text-slate-300">|</span>
-              <button
-                onClick={() => navigate('/admissions')}
-                type="button"
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:text-primary text-xs font-medium transition cursor-pointer"
-              >
-                <Receipt className="h-3 w-3 text-slate-400" />
-                <span>Admissions</span>
-              </button>
             </div>
           </div>
         ) : (
@@ -1869,7 +1902,6 @@ export const NewAdmissionPOSPage: React.FC = () => {
         isOpen={isSlipOpen}
         onClose={() => setIsSlipOpen(false)}
         admission={createdAdmission}
-        autoPrint={true}
       />
     </div>
   );

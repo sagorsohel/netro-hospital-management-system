@@ -48,7 +48,7 @@ import {
   type DiagnosticInvoice,
   type DiagnosticInvoiceItem,
 } from '../../store/api/diagnosticInvoiceApi';
-import { DiagnosticSlipModal } from '../../components/tests/DiagnosticSlipModal';
+import { DiagnosticSlipModal, printDiagnosticSlip } from '../../components/tests/DiagnosticSlipModal';
 
 export const TestPOSPage: React.FC = () => {
   const navigate = useNavigate();
@@ -501,7 +501,8 @@ export const TestPOSPage: React.FC = () => {
           patientId: res.data.patient.patientId,
           patientInternalId: res.data.patient.id,
         });
-        setIsSlipOpen(true);
+        // Print directly from hidden iframe (same as Pharmacy POS)
+        printDiagnosticSlip(res.data.invoice);
       }
     } catch (err: any) {
       console.error('Failed to create diagnostic invoice:', err);
@@ -521,12 +522,20 @@ export const TestPOSPage: React.FC = () => {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setIsSlipOpen(true)}
+              onClick={() => createdInvoice && printDiagnosticSlip(createdInvoice)}
               type="button"
               className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary text-white text-xs font-medium hover:bg-primary-hover shadow-2xs cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" />
-              <span>Print A4 Slip</span>
+              <span>Print Slip (80mm)</span>
+            </button>
+            <button
+              onClick={() => setIsSlipOpen(true)}
+              type="button"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span>View Slip</span>
             </button>
             <button
               onClick={() => navigate(`/patients/${successInfo.patientInternalId}`)}
@@ -561,7 +570,10 @@ export const TestPOSPage: React.FC = () => {
                 <Phone className="h-3 w-3 text-emerald-600" />
                 {patientPhone}
               </span>
-              <span className="font-mono text-[11px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+              <span
+                title={selectedPatientId}
+                className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 max-w-[160px] truncate whitespace-nowrap"
+              >
                 {selectedPatientId}
               </span>
               <span className="text-slate-500">

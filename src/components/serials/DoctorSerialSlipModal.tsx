@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Printer,
   X,
@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { DoctorSerial } from '../../store/api/serialApi';
+import { printDoctorSerialReceipt80mm } from '../../lib/printHospitalSlips';
 import { barcodeSvg } from '../../lib/barcode';
 
 interface DoctorSerialSlipModalProps {
@@ -22,6 +23,10 @@ interface DoctorSerialSlipModalProps {
   autoPrint?: boolean;
 }
 
+export const printDoctorSerialSlip = (serial: DoctorSerial) => {
+  printDoctorSerialReceipt80mm(serial);
+};
+
 export const DoctorSerialSlipModal: React.FC<DoctorSerialSlipModalProps> = ({
   isOpen,
   onClose,
@@ -29,402 +34,23 @@ export const DoctorSerialSlipModal: React.FC<DoctorSerialSlipModalProps> = ({
   autoPrint = false,
 }) => {
   const printAreaRef = useRef<HTMLDivElement>(null);
+  const printedKeyRef = useRef<string | null>(null);
 
-  React.useEffect(() => {
-    if (isOpen && serial && autoPrint) {
-      const timer = setTimeout(() => {
-        handlePrint();
-      }, 350);
-      return () => clearTimeout(timer);
+  useEffect(() => {
+    if (!isOpen || !serial) {
+      printedKeyRef.current = null;
+      return;
+    }
+    if (autoPrint && printedKeyRef.current !== serial.tokenNo) {
+      printedKeyRef.current = serial.tokenNo;
+      printDoctorSerialSlip(serial);
     }
   }, [isOpen, serial, autoPrint]);
 
   if (!isOpen || !serial) return null;
 
   const handlePrint = () => {
-    if (!serial) return;
-
-    // Create an isolated hidden iframe for 100% reliable, pristine printing
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    iframe.style.visibility = 'hidden';
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentWindow?.document;
-    if (!doc) return;
-
-    const formattedDate = new Date(serial.appointmentDate).toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-
-    const feeNum = parseFloat(String(serial.consultationFee || 0));
-    const discountNum = parseFloat(String(serial.discount || 0));
-    const paidNum = parseFloat(String(serial.paidAmount || 0));
-    const dueNum = parseFloat(String(serial.dueAmount || 0));
-    const totalPayable = Math.max(0, feeNum - discountNum);
-
-    const printHtml = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>Doctor Serial Token - ${serial.tokenNo}</title>
-        <meta charset="utf-8" />
-        <style>
-          @page {
-            size: A5 portrait;
-            margin: 10mm;
-          }
-          * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            color: #0f172a;
-          }
-          body {
-            background: #ffffff;
-            font-size: 11px;
-            line-height: 1.4;
-            padding: 10px;
-          }
-          .token-card {
-            border: 2px dashed #0d9488;
-            border-radius: 14px;
-            padding: 16px;
-            position: relative;
-            background: #fafafa;
-          }
-          .header {
-            text-align: center;
-            border-bottom: 2px solid #0d9488;
-            padding-bottom: 12px;
-            margin-bottom: 12px;
-          }
-          .brand-row {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-          }
-          .brand-logo {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 1px solid #d1fae5;
-          }
-          .hospital-name {
-            font-size: 17px;
-            font-weight: 900;
-            color: #111827;
-            letter-spacing: -0.02em;
-            line-height: 1.15;
-          }
-          .hospital-name-bn {
-            font-size: 11px;
-            font-weight: 600;
-            color: #94a3b8;
-            margin-top: 1px;
-          }
-          .hospital-subtitle {
-            font-size: 10.5px;
-            color: #475569;
-            margin-top: 5px;
-          }
-          .hospital-contact {
-            font-size: 9.5px;
-            color: #64748b;
-            margin-top: 2px;
-          }
-          .token-badge-box {
-            background: #0f766e;
-            color: #ffffff;
-            border-radius: 10px;
-            padding: 10px 14px;
-            text-align: center;
-            margin: 10px 0 14px 0;
-            box-shadow: 0 2px 8px rgba(15, 118, 110, 0.2);
-          }
-          .token-label {
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            opacity: 0.9;
-            font-weight: 600;
-          }
-          .token-number {
-            font-size: 38px;
-            font-weight: 900;
-            line-height: 1;
-            margin: 4px 0;
-            letter-spacing: -1px;
-          }
-          .token-sub {
-            font-size: 10.5px;
-            opacity: 0.95;
-            display: flex;
-            justify-content: center;
-            gap: 12px;
-            font-weight: 500;
-          }
-          .barcode-box {
-            text-align: center;
-            margin: -4px 0 12px 0;
-          }
-          .barcode-box svg {
-            max-width: 100%;
-            height: auto;
-          }
-          .barcode-hint {
-            font-size: 9px;
-            color: #64748b;
-            margin-top: 2px;
-          }
-          .grid-two {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-bottom: 12px;
-          }
-          .box {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 10px;
-          }
-          .box-title {
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            color: #0f766e;
-            margin-bottom: 6px;
-            border-bottom: 1px solid #f1f5f9;
-            padding-bottom: 4px;
-          }
-          .field {
-            margin-bottom: 4px;
-            display: flex;
-            justify-content: space-between;
-          }
-          .field-label {
-            color: #64748b;
-            font-size: 10px;
-          }
-          .field-value {
-            font-weight: 600;
-            color: #0f172a;
-            font-size: 10.5px;
-            text-align: right;
-          }
-          .doctor-name-strong {
-            font-size: 12px;
-            font-weight: 800;
-            color: #0f172a;
-            margin-bottom: 2px;
-          }
-          .doctor-spec {
-            font-size: 10px;
-            color: #0d9488;
-            font-weight: 600;
-            margin-bottom: 4px;
-          }
-          .room-pill {
-            display: inline-block;
-            background: #f0fdfa;
-            border: 1px solid #99f6e4;
-            color: #0f766e;
-            font-weight: 700;
-            font-size: 10.5px;
-            padding: 3px 8px;
-            border-radius: 6px;
-            margin-top: 4px;
-          }
-          .billing-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 8px;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            overflow: hidden;
-          }
-          .billing-table th {
-            background: #f8fafc;
-            padding: 6px 10px;
-            text-align: left;
-            font-size: 9.5px;
-            font-weight: 700;
-            color: #475569;
-            border-bottom: 1px solid #e2e8f0;
-          }
-          .billing-table td {
-            padding: 6px 10px;
-            border-bottom: 1px solid #f1f5f9;
-            font-size: 10px;
-          }
-          .notice-bengali {
-            background: #fefce8;
-            border: 1px solid #fef08a;
-            border-radius: 8px;
-            padding: 8px 12px;
-            margin-top: 12px;
-            font-size: 10px;
-            color: #854d0e;
-            line-height: 1.5;
-          }
-          .footer {
-            margin-top: 14px;
-            text-align: center;
-            font-size: 9px;
-            color: #94a3b8;
-            border-top: 1px solid #e2e8f0;
-            padding-top: 8px;
-          }
-        </style>
-      </head>
-      <body>
-        <div class="token-card">
-          <!-- Hospital Header -->
-          <div class="header">
-            <div class="brand-row">
-              <img src="${window.location.origin}/logo.png" alt="Netro Adhunik Eye Hospital" class="brand-logo" />
-              <div style="text-align: left;">
-                <div class="hospital-name">
-                  <span style="color: #111827;">Netro Adhunik</span>
-                  <span style="color: #008A3D;"> Eye Hospital</span>
-                </div>
-                <div class="hospital-name-bn">নেত্র আধুনিক চক্ষু হাসপাতাল</div>
-              </div>
-            </div>
-            <div class="hospital-subtitle">Specialist Consultation Chambers &amp; Smart Outpatient Queue</div>
-            <div class="hospital-contact">House 42, Road 11, Banani, Dhaka-1213, Bangladesh | Hotline: +880 9610-000999</div>
-          </div>
-
-          <!-- Prominent Serial Banner -->
-          <div class="token-badge-box">
-            <div class="token-label">DOCTOR SERIAL TOKEN</div>
-            <div class="token-number">SERIAL #${String(serial.serialNumber).padStart(2, '0')}</div>
-            <div class="token-sub">
-              <span>Token: <strong>${serial.tokenNo}</strong></span>
-              <span>•</span>
-              <span>Date: <strong>${formattedDate}</strong></span>
-              <span>•</span>
-              <span>Est. Time: <strong>${serial.estimatedTime}</strong></span>
-            </div>
-          </div>
-
-          <!-- Scannable Barcode -->
-          <div class="barcode-box">
-            ${barcodeSvg(serial.tokenNo, { height: 46, moduleWidth: 1.5 })}
-            <div class="barcode-hint">Scan at reception, doctor chamber, lab or pharmacy</div>
-          </div>
-
-          <!-- Doctor & Patient 2-Column Info -->
-          <div class="grid-two">
-            <!-- Doctor Details -->
-            <div class="box">
-              <div class="box-title">Doctor Chamber Details</div>
-              <div class="doctor-name-strong">${serial.doctorName}</div>
-              <div class="doctor-spec">${serial.doctorDepartment}</div>
-              <div class="room-pill">Chamber: ${serial.doctorRoomNumber}</div>
-              <div style="margin-top: 6px; font-size: 9.5px; color: #64748b;">
-                Serial Hotline: <strong>${serial.doctorSerialContact || '+880 9610-000999'}</strong>
-              </div>
-            </div>
-
-            <!-- Patient Details -->
-            <div class="box">
-              <div class="box-title">Patient Profile</div>
-              <div class="field">
-                <span class="field-label">Patient Name:</span>
-                <span class="field-value">${serial.patientName}</span>
-              </div>
-              <div class="field">
-                <span class="field-label">Mobile:</span>
-                <span class="field-value">${serial.patientPhone}</span>
-              </div>
-              <div class="field">
-                <span class="field-label">Patient ID:</span>
-                <span class="field-value">${serial.patientId || 'N/A'}</span>
-              </div>
-              <div class="field">
-                <span class="field-label">Age & Gender:</span>
-                <span class="field-value">${serial.patientAge ? `${serial.patientAge} yrs` : 'N/A'}, ${serial.patientGender || 'Male'}</span>
-              </div>
-              ${
-                serial.symptoms
-                  ? `<div class="field"><span class="field-label">Complaints:</span><span class="field-value" style="font-weight: 500; font-size: 9.5px;">${serial.symptoms}</span></div>`
-                  : ''
-              }
-            </div>
-          </div>
-
-          <!-- Billing & Payment Receipt -->
-          <table class="billing-table">
-            <thead>
-              <tr>
-                <th>Consultation Type</th>
-                <th style="text-align: right;">Fee (৳)</th>
-                <th style="text-align: right;">Discount (৳)</th>
-                <th style="text-align: right;">Paid (৳)</th>
-                <th style="text-align: right;">Due (৳)</th>
-                <th style="text-align: center;">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>${serial.visitType}</strong> (${serial.paymentMethod})</td>
-                <td style="text-align: right;">৳${feeNum.toFixed(2)}</td>
-                <td style="text-align: right;">৳${discountNum.toFixed(2)}</td>
-                <td style="text-align: right; font-weight: 700; color: #0f766e;">৳${paidNum.toFixed(2)}</td>
-                <td style="text-align: right; font-weight: 700; color: ${dueNum > 0 ? '#b91c1c' : '#475569'};">৳${dueNum.toFixed(2)}</td>
-                <td style="text-align: center;">
-                  <span style="background: ${serial.paymentStatus === 'Paid' ? '#dcfce7' : '#fee2e2'}; color: ${serial.paymentStatus === 'Paid' ? '#15803d' : '#b91c1c'}; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 9px;">
-                    ${serial.paymentStatus}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <!-- Bengali Instructions for Patient -->
-          <div class="notice-bengali">
-            <strong>রোগী ও সহযাত্রীদের জন্য নির্দেশনাবলী:</strong><br />
-            ১. অনুগ্রহ করে আপনার সম্ভাব্য সময়ের অন্তত ১৫ মিনিট পূর্বে চেম্বার <strong>${serial.doctorRoomNumber}</strong> এর সামনে অবস্থিত অপেক্ষাগারে উপস্থিত থাকুন।<br />
-            ২. সিরিয়াল নম্বর ঘোষণার সাথে সাথে এই টোকেনটি ডাক্তারের সহকারীর নিকট প্রদর্শন করুন।<br />
-            ৩. পূর্ববর্তী সকল প্রেসক্রিপশন ও টেস্ট রিপোর্ট সাথে রাখুন।
-          </div>
-
-          <div class="footer">
-            Printed at: ${new Date().toLocaleString('en-GB')} | Generated by Netro Adhunik Eye Hospital Smart Queue Management System
-          </div>
-        </div>
-      </body>
-      </html>
-    `;
-
-    doc.open();
-    doc.write(printHtml);
-    doc.close();
-
-    iframe.onload = () => {
-      setTimeout(() => {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-        setTimeout(() => {
-          document.body.removeChild(iframe);
-        }, 1000);
-      }, 250);
-    };
+    printDoctorSerialSlip(serial);
   };
 
   const formattedDate = new Date(serial.appointmentDate).toLocaleDateString('en-GB', {
@@ -454,7 +80,7 @@ export const DoctorSerialSlipModal: React.FC<DoctorSerialSlipModalProps> = ({
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 shadow-xs cursor-pointer transition"
             >
               <Printer className="h-3.5 w-3.5" />
-              <span>Print Token</span>
+              <span>Print Token (80mm)</span>
             </button>
             <button
               onClick={onClose}
